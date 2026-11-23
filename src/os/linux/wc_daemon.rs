@@ -35,7 +35,7 @@ pub fn set_wallpaper(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std:
                 .spawn();
 
             if let Err(e) = spawn_result {
-                return Err(format!("Failed to launch swaybg: {}", e).into());
+                return Err(format!("Failed to spawn swaybg: {}", e).into());
             }
 
             std::thread::sleep(std::time::Duration::from_millis(150));
@@ -55,14 +55,14 @@ pub fn set_wallpaper(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std:
             }
         }
 
-        "dms" => {
+        "dux-shell" => {
             let output = Command::new("dms")
                 .args(["ipc", "call", "wallpaper", "set", image_path])
                 .output()?;
 
             if !output.status.success() {
                 let stderr = String::from_utf8_lossy(&output.stderr);
-                return Err(format!("DMS IPC error: {}", stderr).into());
+                return Err(format!("dux-shell IPC error: {}", stderr).into());
             }
         }
 

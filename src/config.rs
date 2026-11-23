@@ -74,9 +74,9 @@ pub fn load_or_create_config(config_path: &Path, available_genres: &[PathBuf]) -
             "N/A".to_string()
         } else {
             println!("Please select your background controller daemon (WC Daemon):");
-            println!("  [1] Dank Material Shell (dms)");
-            println!("  [2] swaybg (Wayland)");
-            println!("  [3] awww (Animated/Wayland)");
+            println!("  [1] dux-shell");
+            println!("  [2] swaybg");
+            println!("  [3] awww");
             println!("  [4] Noctalia");
             print!("Enter choice (1-4): ");
             io::stdout().flush().unwrap();
@@ -85,7 +85,7 @@ pub fn load_or_create_config(config_path: &Path, available_genres: &[PathBuf]) -
             io::stdin().read_line(&mut choice).unwrap();
 
             match choice.trim() {
-                "1" => "dms".to_string(),
+                "1" => "dux-shell".to_string(),
                 "2" => "swaybg".to_string(),
                 "3" => "awww".to_string(),
                 "4" => "noctalia".to_string(),
@@ -138,7 +138,7 @@ pub fn load_or_create_config(config_path: &Path, available_genres: &[PathBuf]) -
          # Wallpaper Daemon for wayland compositors. Used if de_backend resolves to a WC.\n\n\
          # If wc_daemon is set to \"N/A\" and $XDG_CURRENT_DESKTOP returns one of the supported WCs,\n\
          # you will be prompted to select one of the supported options.\n\n\
-         # Supported choices: \"dms\", \"noctalia\", \"swaybg\", \"awww\", \"N/A\"\n\
+         # Supported choices: \"dux-shell\", \"noctalia\", \"swaybg\", \"awww\", \"N/A\"\n\
          wc_daemon = \"{}\"\n\n\
          history_limit = {}\n\n\
          [kde]\n\
