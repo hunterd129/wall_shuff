@@ -1,7 +1,6 @@
 use crate::config::AppConfig;
 use std::path::Path;
 use std::process::Command;
-use which::which;
 
 pub fn set_wallpaper(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std::error::Error>> {
     let abs_path = std::fs::canonicalize(path)?;
@@ -57,17 +56,13 @@ pub fn set_wallpaper(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std:
         }
 
         "dms" => {
-            if which("dms").is_ok() {
-                let output = Command::new("dms")
-                    .args(["ipc", "call", "wallpaper", "set", image_path])
-                    .output()?;
+            let output = Command::new("dms")
+                .args(["ipc", "call", "wallpaper", "set", image_path])
+                .output()?;
 
-                if !output.status.success() {
-                    let stderr = String::from_utf8_lossy(&output.stderr);
-                    return Err(format!("DMS IPC error: {}", stderr).into());
-                }
-            } else {
-                return Err("'dms' executable not found in PATH".into());
+            if !output.status.success() {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                return Err(format!("DMS IPC error: {}", stderr).into());
             }
         }
 
