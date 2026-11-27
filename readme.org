@@ -12,7 +12,7 @@ The purpose of this software is to randomly choose a genre category, then select
 
 | Operating System / Desktop Environment | Command / Protocol Used     | Status    |
 |----------------------------------------+-----------------------------+-----------|
-| *Microsoft Windows*                   | Windows Desktop API         | Supported |
+| *Microsoft Windows*                    | Windows Desktop API         | Frozen    |
 | *GNOME Desktop*                        | Gsettings                   | Supported |
 | *KDE Plasma 6*                         | =qdbus6=                    | Supported |
 | *Niri*                                 | DMS, Noctalia, Swaybg, awww | Supported |
@@ -21,17 +21,13 @@ The purpose of this software is to randomly choose a genre category, then select
 
 * Configuration & History
 
-** Windows Paths
-- *Configuration File (Weights):* =%USERPROFILE%\.config\wall_shuff\config.toml=
-- *History Log:* =%USERPROFILE%\.local\share\wall_shuff\history.toml=
-
-** Linux Paths (XDG Standard)
+** Linux Paths (XDG Base Directory Specification)
 - *Configuration File (Weights):* =$XDG_CONFIG_HOME/wall_shuff/config.toml=
 - *History Log:* =$XDG_DATA_HOME/wall_shuff/history.toml=
 
 * Automation & Setup
 
-** Windows Setup (Task Scheduler)
+** Windows Setup
 *** Getting Started (Windows Branch)
 If you are on Windows, ensure you are using the windows-freeze branch before compiling:
 #+BEGIN_SRC bash
@@ -43,11 +39,6 @@ git fetch origin
 git switch windows-freeze
 #+END_SRC
 
-*** Compilation
-1. In project root, run =. install.ps1=.
-2. =install.ps1= will compile wall_shuff and create a basic task in Task Scheduler.
-3. By default, the task runs daily at 00:00 (or as soon as possible if missed).
-
 ** Linux
 *** Compilation
 1. In project root, run =bash install.sh=.
@@ -55,13 +46,12 @@ git switch windows-freeze
 3. By default, wallpapers shuffle once a day. options for hourly, weekly, or manual are available through wall_shuffd's sys-tray icon under =Rotation Frequency=.
 
 #+BEGIN_NOTE
-Using =install.sh= assumes systemd. On other init systems, manual automation setup is required.
+Using =install.sh= assumes systemd. On other init systems, manual automation is required.
 #+END_NOTE
 
-* Dependencies
-** Requires
-- *All Platforms:* Rust
-- *Windows:* Microsoft Visual Studio
+** Dependencies
+*** Requires:
+-  Rust
 
 * Note
-Assumes images are located in =~/Pictures/Wallpapers/= or =~\Pictures\Wallpapers\= (Windows). If they live elsewhere, update =lib.rs= accordingly.
+Assumes images are located in =~/Pictures/Wallpapers/=. If they are located somewhere else, update =lib.rs= accordingly.
