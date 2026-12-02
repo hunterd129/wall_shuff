@@ -40,7 +40,7 @@ pub fn run_shuffle() -> Result<(), Box<dyn std::error::Error>> {
 
     let app_config = config::load_or_create_config(&config_path, &genres);
 
-    let history_root = home_dir.join(".local").join("share").join("wall_shuff");
+    let history_root = home_dir.join(".local").join("state").join("wall_shuff");
     let history_path = history_root.join("history.toml");
 
     if !history_root.exists() {
