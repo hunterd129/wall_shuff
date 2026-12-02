@@ -10,6 +10,10 @@ pub fn set_wallpaper(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std:
 
     match daemon_name {
         "noctalia" => {
+            // NOTE:
+            // fix for noctalia not updating visible wallpaper after wake-from-suspend by adding
+            // small delay.
+            std::thread::sleep(std::time::Duration::from_secs(5));
             let output = Command::new("noctalia")
                 .args(["msg", "wallpaper-set", image_path])
                 .output()?;
