@@ -165,8 +165,3 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 }
-
-#[cfg(target_os = "windows")]
-fn main() {
-    println!("wall_shuffd functionality is Linux only");
-}
