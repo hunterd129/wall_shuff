@@ -67,6 +67,8 @@ pub fn load_or_create_config(config_path: &Path, available_genres: &[PathBuf]) -
         needs_setup = true;
     }
 
+    let mut config_dirty = needs_setup;
+
     let mut config = if !needs_setup {
         existing_config.unwrap()
     } else {
@@ -120,8 +122,15 @@ pub fn load_or_create_config(config_path: &Path, available_genres: &[PathBuf]) -
     for path in available_genres {
         if let Some(filename) = path.file_name() {
             let dir_name = filename.to_string_lossy().into_owned();
-            config.weights.entry(dir_name).or_insert(1.0);
+            if !config.weights.contains_key(&dir_name) {
+                config.weights.insert(dir_name, 1.0);
+                config_dirty = true;
+            }
         }
+    }
+
+    if !config_dirty {
+        return config;
     }
 
     let mut weights_toml_buffer = String::new();
@@ -144,12 +153,16 @@ pub fn load_or_create_config(config_path: &Path, available_genres: &[PathBuf]) -
          [kde]\n\
          # Sync the lock screen background with your desktop background\n\
          # set to true by default\n\
-         lockscreen_support = true\n\n\
+         lockscreen_support = {}\n\n\
          [weights]\n\
          # Discovered wallpaper dirs. Increase the value to make a choice more frequent.\n\
          # A weight of 0 will disable a dir from being selected.\n\
          {}",
-        config.de_backend, config.wc_daemon, config.history_limit, weights_toml_buffer
+        config.de_backend,
+        config.wc_daemon,
+        config.history_limit,
+        config.kde.lockscreen_support,
+        weights_toml_buffer
     );
 
     if let Some(parent) = config_path.parent() {
