@@ -1,4 +1,3 @@
-use crate::config::AppConfig;
 use std::path::Path;
 use std::process::Command;
 
@@ -31,7 +30,7 @@ fn run_cmd_with_fallback(
     }
 }
 
-pub fn set_wallpaper(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std::error::Error>> {
+pub fn set_wallpaper(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let abs_path = std::fs::canonicalize(path)?;
     let image_path = abs_path.to_str().ok_or("Invalid path")?;
 
@@ -50,27 +49,25 @@ pub fn set_wallpaper(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std:
         return Err(format!("qdbus evaluation failed: {}", stderr).into());
     }
 
-    if config.kde.lockscreen_support {
-        let lock_args = [
-            "--file",
-            "kscreenlockerrc",
-            "--group",
-            "Greeter",
-            "--group",
-            "Wallpaper",
-            "--group",
-            "org.kde.image",
-            "--group",
-            "General",
-            "--key",
-            "Image",
-            &format!("file://{}", image_path),
-        ];
+    let lock_args = [
+        "--file",
+        "kscreenlockerrc",
+        "--group",
+        "Greeter",
+        "--group",
+        "Wallpaper",
+        "--group",
+        "org.kde.image",
+        "--group",
+        "General",
+        "--key",
+        "Image",
+        &format!("file://{}", image_path),
+    ];
 
-        let lock_res = run_cmd_with_fallback("kwriteconfig6", "kwriteconfig5", &lock_args);
-        if let Err(e) = lock_res {
-            eprintln!("Warning: Failed to update KDE lockscreen: {}", e);
-        }
+    let lock_res = run_cmd_with_fallback("kwriteconfig6", "kwriteconfig5", &lock_args);
+    if let Err(e) = lock_res {
+        eprintln!("Warning: Failed to update KDE lockscreen: {}", e);
     }
 
     Ok(())

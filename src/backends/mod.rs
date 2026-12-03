@@ -63,7 +63,7 @@ pub fn set_wallpaper(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std:
     };
 
     let result = match backend {
-        "kde" => kde::set_wallpaper(path, config),
+        "kde" => kde::set_wallpaper(path),
         "gnome" => gnome::set_wallpaper(path),
         "wc_daemon" if !config.wc_daemon.is_empty() && config.wc_daemon != "N/A" => {
             wc_daemon::set_wallpaper(path, config)

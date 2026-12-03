@@ -11,27 +11,6 @@ pub struct AppConfig {
 
     #[serde(default)]
     pub weights: HashMap<String, f64>,
-
-    #[serde(default)]
-    pub kde: KdeConfig,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct KdeConfig {
-    #[serde(default = "default_true")]
-    pub lockscreen_support: bool,
-}
-
-fn default_true() -> bool {
-    true
-}
-
-impl Default for KdeConfig {
-    fn default() -> Self {
-        Self {
-            lockscreen_support: true,
-        }
-    }
 }
 
 fn build_default_config(available_genres: &[PathBuf]) -> AppConfig {
@@ -48,7 +27,6 @@ fn build_default_config(available_genres: &[PathBuf]) -> AppConfig {
         wc_daemon: "N/A".to_string(),
         history_limit: 7,
         weights,
-        kde: KdeConfig::default(),
     }
 }
 
@@ -68,19 +46,11 @@ fn format_config_toml(config: &AppConfig) -> String {
          # Supported choices: \"dux-shell\", \"noctalia\", \"swaybg\", \"awww\", \"N/A\"\n\
          wc_daemon = \"{}\"\n\n\
          history_limit = {}\n\n\
-         [kde]\n\
-         # Sync the lock screen background with your desktop background\n\
-         # set to true by default\n\
-         lockscreen_support = {}\n\n\
          [weights]\n\
          # Discovered wallpaper dirs. Increase the value to make a choice more frequent.\n\
          # A weight of 0 will disable a dir from being selected.\n\
          {}",
-        config.de_backend,
-        config.wc_daemon,
-        config.history_limit,
-        config.kde.lockscreen_support,
-        weights_toml_buffer
+        config.de_backend, config.wc_daemon, config.history_limit, weights_toml_buffer
     )
 }
 
