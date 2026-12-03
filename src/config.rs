@@ -9,8 +9,25 @@ pub struct AppConfig {
     pub wc_daemon: String,
     pub history_limit: usize,
 
+    #[serde(default = "default_walls_dir")]
+    pub walls_dir: String,
+
     #[serde(default)]
     pub weights: HashMap<String, f64>,
+}
+
+fn default_walls_dir() -> String {
+    "~/Pictures/Wallpapers".to_string()
+}
+
+pub fn expand_tilde(raw_path: &str, home_dir: &Path) -> PathBuf {
+    if raw_path == "~" {
+        home_dir.to_path_buf()
+    } else if let Some(rest) = raw_path.strip_prefix("~/") {
+        home_dir.join(rest)
+    } else {
+        PathBuf::from(raw_path)
+    }
 }
 
 fn build_default_config(available_genres: &[PathBuf]) -> AppConfig {
@@ -26,6 +43,7 @@ fn build_default_config(available_genres: &[PathBuf]) -> AppConfig {
         de_backend: "auto".to_string(),
         wc_daemon: "N/A".to_string(),
         history_limit: 7,
+        walls_dir: default_walls_dir(),
         weights,
     }
 }
@@ -37,7 +55,10 @@ fn format_config_toml(config: &AppConfig) -> String {
     }
 
     format!(
-        "# Wallpaper Shuffler Configuration\n\n\
+        "# wall_shuff config\n\n\
+         # Root directory containing wallpaper genre subdirectories.\n\
+         # Supports leading \"~/\" expansion.\n\
+         walls_dir = \"{}\"\n\n\
          # Desktop backend setting. Choices: \"auto\", \"gnome\", \"kde\", \"N/A\"\n\
          # \"auto\" resolves dynamically using $XDG_CURRENT_DESKTOP on Linux.\n\
          # Set to \"auto\" by default.\n\
@@ -50,20 +71,32 @@ fn format_config_toml(config: &AppConfig) -> String {
          # Discovered wallpaper dirs. Increase the value to make a choice more frequent.\n\
          # A weight of 0 will disable a dir from being selected.\n\
          {}",
-        config.de_backend, config.wc_daemon, config.history_limit, weights_toml_buffer
+        config.walls_dir,
+        config.de_backend,
+        config.wc_daemon,
+        config.history_limit,
+        weights_toml_buffer
     )
 }
 
-pub fn load_or_create_config(config_path: &Path, available_genres: &[PathBuf]) -> AppConfig {
+pub fn load_or_create_config(
+    config_path: &Path,
+    genre_loader: impl FnOnce(&Path) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>>,
+    home_dir: &Path,
+) -> Result<(AppConfig, Vec<PathBuf>), Box<dyn std::error::Error>> {
     if config_path.exists() {
         if let Ok(content) = fs::read_to_string(config_path) {
             if let Ok(config) = toml::from_str::<AppConfig>(&content) {
-                return config;
+                let root_path = expand_tilde(&config.walls_dir, home_dir);
+                let genres = genre_loader(&root_path)?;
+                return Ok((config, genres));
             }
         }
     }
 
-    let config = build_default_config(available_genres);
+    let default_root = expand_tilde(&default_walls_dir(), home_dir);
+    let genres = genre_loader(&default_root)?;
+    let config = build_default_config(&genres);
     let toml_string = format_config_toml(&config);
 
     if let Some(parent) = config_path.parent() {
@@ -71,5 +104,5 @@ pub fn load_or_create_config(config_path: &Path, available_genres: &[PathBuf]) -
     }
     let _ = fs::write(config_path, toml_string);
 
-    config
+    Ok((config, genres))
 }
