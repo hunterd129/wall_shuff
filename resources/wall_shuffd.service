@@ -5,7 +5,7 @@ PartOf=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=%h/.local/bin/wall_shuffd
+ExecStart=/usr/local/bin/wall_shuffd
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=3
