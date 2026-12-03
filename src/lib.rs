@@ -1,5 +1,5 @@
+pub mod backends;
 pub mod config;
-pub mod os;
 
 use rand::distributions::{Distribution, WeightedIndex};
 use rand::seq::SliceRandom;
@@ -107,7 +107,7 @@ pub fn run_shuffle() -> Result<(), Box<dyn std::error::Error>> {
     history.recent.push(wall.clone());
     fs::write(&history_path, toml::to_string_pretty(&history)?)?;
 
-    os::set_wallpaper(&wall, &app_config)?;
+    backends::set_wallpaper(&wall, &app_config)?;
 
     Ok(())
 }
