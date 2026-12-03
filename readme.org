@@ -1,57 +1,74 @@
-#+TITLE: Wallpaper Shuffler
+#+TITLE: wall_shuff
 #+AUTHOR: Hunter
 
-A recursive solution to automating wallpaper shuffle while supporting multiple directories. It starts in =~/Pictures/Wallpapers=, randomly picks an available genre choice, and uses =walkdir= to select the wallpaper from there.
+A recursive solution to automating wallpaper shuffle while supporting multiple directories. By default, it starts in =~/Pictures/Wallpapers= (configurable via =walls_dir= in =config.toml=), randomly picks an available genre choice, and uses =walkdir= to select the wallpaper from there.
 
 * About
 The primary issue with how most operating systems, desktop environments, and window managers natively handle wallpaper shuffling is that they either require you to organize your wallpapers into a single lump sum, or force you to manually choose which specific directory it will pick from.
 
-The purpose of this software is to randomly choose a genre category, then select an image from within that category while keeping a rolling list of the seven most recent images to avoid repeats within a week.
+The purpose of this software is to randomly choose a genre category, then select an image from within that category while keeping a rolling list of recent images to avoid repeats.
 
 * Supported Environments
 
-| Operating System / Desktop Environment | Command / Protocol Used     | Status    |
-|----------------------------------------+-----------------------------+-----------|
-| *Microsoft Windows*                    | Windows Desktop API         | Frozen    |
-| *GNOME Desktop*                        | Gsettings                   | Supported |
-| *KDE Plasma 6*                         | =qdbus6=                    | Supported |
-| *Niri*                                 | DMS, Noctalia, Swaybg, awww | Supported |
-| *Hyprland*                             | DMS, Noctalia, Swaybg, awww | Supported |
-| *MangoWC*                              | DMS, Noctalia, Swaybg, awww | Supported |
+| Operating System / Desktop Environment | Command / Protocol Used         | Status    |
+|--------------------------------------+-----------------------------------+-----------|
+| *Microsoft Windows*                  | Windows Desktop API               | Frozen    |
+| *GNOME Desktop*                      | gsettings                         | Supported |
+| *KDE Plasma 6*                       | qdbus6 / kwriteconfig6            | Supported |
+| *Niri*                               | dux-shell, Noctalia, Swaybg, awww | Supported |
+| *Hyprland*                           | dux-shell, Noctalia, Swaybg, awww | Supported |
+| *MangoWC*                            | dux-shell, Noctalia, Swaybg, awww | Supported |
 
 * Configuration & History
 
 ** Linux Paths (XDG Base Directory Specification)
-- *Configuration File (Weights):* =$XDG_CONFIG_HOME/wall_shuff/config.toml=
-- *History Log:* =$XDG_DATA_HOME/wall_shuff/history.toml=
+- *Configuration File:* =$XDG_CONFIG_HOME/wall_shuff/config.toml=
+- *History Log:* =$XDG_STATE_HOME/wall_shuff/history.toml=
+
+** First-Run Wayland Daemon Setup
+On first run (when =config.toml= does not been written), you can pass =--wc-daemon= with a supported daemon name so initial config generation sets it immediately on Wayland compositors:
+#+BEGIN_SRC bash
+wall_shuff --wc-daemon "noctalia"
+#+END_SRC
+Supported values include =dux-shell=, =noctalia=, =swaybg=, =awww=, or =N/A=. If =config.toml= already exists, edit it directly to change =wc_daemon= or =walls_dir=.
 
 * Automation & Setup
 
 ** Windows Setup
 *** Getting Started (Windows Branch)
-If you are on Windows, ensure you are using the windows-freeze branch before compiling:
+If you are on Windows, ensure you are using the =windows-freeze= branch before compiling:
 #+BEGIN_SRC bash
 git clone -b windows-freeze https://github.com/hunterd129/Wallpaper_Shuffler_rs
 #+END_SRC
-If you already have Wallpaper_Shuffler_rs cloned, be sure to switch to the windows-freeze branch before compiling:
-#+BEGIN_SRC
+If you already have =Wallpaper_Shuffler_rs= cloned, be sure to switch to the =windows-freeze= branch before compiling:
+#+BEGIN_SRC bash
 git fetch origin
 git switch windows-freeze
 #+END_SRC
 
 ** Linux
-*** Compilation
-1. In project root, run =bash install.sh=.
-2. =install.sh= handles automation by compiling the binary, and moving wall_shuffd.service to =~/.config/systemd/user/=, then enabling it with =systemctl --user daemon-reload= and =systemctl --user enable --now wall_shuffd.service=.
-3. By default, wallpapers shuffle once a day. options for hourly, weekly, or manual are available through wall_shuffd's sys-tray icon under =Rotation Frequency=.
+*** Compilation & Installation
+1. In the project root, build the release binary:
+   #+BEGIN_SRC bash
+   make build
+   #+END_SRC
+2. Install binaries to =/usr/local/bin= and deamon service to =~/.config/systemd/user/=:
+   #+BEGIN_SRC bash
+   sudo make install
+   #+END_SRC
+3. Reload and enable the systemd user service:
+   #+BEGIN_SRC bash
+   make service
+   #+END_SRC
+4. By default, wallpaper changes once per day at midnight (or when PC is woken up assuming at was suspended at the time). Options for hourly, weekly, or manual are available through =wall_shuffd='s sys-tray icon under =Rotation Frequency=.
 
 #+BEGIN_NOTE
-Using =install.sh= assumes systemd. On other init systems, manual automation is required.
+Using =make service= assumes systemd. On other init systems, manual automation is expected.
 #+END_NOTE
 
 ** Dependencies
 *** Requires:
--  Rust
+- Rust (=cargo= and =rustc=, or =nix-shell= on NixOS)
 
 * Note
-Assumes images are located in =~/Pictures/Wallpapers/=. If they are located somewhere else, update =lib.rs= accordingly.
+Defaults to looking for wallpaper genre child dirs under =~/Pictures/Wallpapers/=. Set =walls_dir= in =config.toml= (supporting =~/= path truncation) to use a different directory.
