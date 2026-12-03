@@ -70,7 +70,7 @@ fn format_config_toml(config: &AppConfig) -> String {
     }
 
     format!(
-        "# Wallpaper Shuffler Configuration\n\n\
+        "# wall_shuff Configuration\n\n\
          # Root directory containing wallpaper genre subdirectories.\n\
          # Supports leading \"~/\" expansion.\n\
          walls_dir = \"{}\"\n\n\
