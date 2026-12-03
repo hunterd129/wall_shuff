@@ -41,12 +41,10 @@ fn get_next_trigger_time(interval: &RotationInterval) -> chrono::DateTime<chrono
     }
 }
 
-#[cfg(target_os = "linux")]
 struct WallShuffTray {
     selected_interval: Arc<Mutex<RotationInterval>>,
 }
 
-#[cfg(target_os = "linux")]
 impl ksni::Tray for WallShuffTray {
     fn id(&self) -> String {
         "com.github.wall_shuff".into()
@@ -126,7 +124,6 @@ impl ksni::Tray for WallShuffTray {
     }
 }
 
-#[cfg(target_os = "linux")]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let current_interval = Arc::new(Mutex::new(RotationInterval::Daily));
 
