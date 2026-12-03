@@ -60,7 +60,7 @@ git switch windows-freeze
    #+BEGIN_SRC bash
    make service
    #+END_SRC
-4. By default, wallpaper changes once per day at midnight (or when PC is woken up assuming at was suspended at the time). Options for hourly, weekly, or manual are available through =wall_shuffd='s sys-tray icon under =Rotation Frequency=.
+4. By default, wallpaper changes once per day at midnight (or when PC is woken up assuming it was suspended at the time). Options for hourly, weekly, or manual are available through =wall_shuffd='s sys-tray icon under =Rotation Frequency=.
 
 #+BEGIN_NOTE
 Using =make service= assumes systemd. On other init systems, manual automation is expected.
