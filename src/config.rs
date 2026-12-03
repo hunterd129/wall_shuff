@@ -30,7 +30,22 @@ pub fn expand_tilde(raw_path: &str, home_dir: &Path) -> PathBuf {
     }
 }
 
-fn build_default_config(available_genres: &[PathBuf]) -> AppConfig {
+pub fn normalize_wc_daemon(raw: &str) -> Result<String, Box<dyn std::error::Error>> {
+    match raw.trim().to_lowercase().as_str() {
+        "dux-shell" => Ok("dux-shell".to_string()),
+        "noctalia" => Ok("noctalia".to_string()),
+        "swaybg" => Ok("swaybg".to_string()),
+        "awww" => Ok("awww".to_string()),
+        "n/a" => Ok("N/A".to_string()),
+        _ => Err(format!(
+            "Unsupported --wc-daemon '{}'. Supported choices: dux-shell, noctalia, swaybg, awww, N/A",
+            raw
+        )
+        .into()),
+    }
+}
+
+fn build_default_config(available_genres: &[PathBuf], wc_daemon: Option<&str>) -> AppConfig {
     let mut weights = HashMap::new();
     for path in available_genres {
         if let Some(filename) = path.file_name() {
@@ -41,7 +56,7 @@ fn build_default_config(available_genres: &[PathBuf]) -> AppConfig {
 
     AppConfig {
         de_backend: "auto".to_string(),
-        wc_daemon: "N/A".to_string(),
+        wc_daemon: wc_daemon.unwrap_or("N/A").to_string(),
         history_limit: 7,
         walls_dir: default_walls_dir(),
         weights,
@@ -55,7 +70,7 @@ fn format_config_toml(config: &AppConfig) -> String {
     }
 
     format!(
-        "# wall_shuff config\n\n\
+        "# Wallpaper Shuffler Configuration\n\n\
          # Root directory containing wallpaper genre subdirectories.\n\
          # Supports leading \"~/\" expansion.\n\
          walls_dir = \"{}\"\n\n\
@@ -83,26 +98,32 @@ pub fn load_or_create_config(
     config_path: &Path,
     genre_loader: impl FnOnce(&Path) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>>,
     home_dir: &Path,
+    initial_wc_daemon: Option<&str>,
 ) -> Result<(AppConfig, Vec<PathBuf>), Box<dyn std::error::Error>> {
     if config_path.exists() {
-        if let Ok(content) = fs::read_to_string(config_path) {
-            if let Ok(config) = toml::from_str::<AppConfig>(&content) {
-                let root_path = expand_tilde(&config.walls_dir, home_dir);
-                let genres = genre_loader(&root_path)?;
-                return Ok((config, genres));
-            }
+        if initial_wc_daemon.is_some() {
+            println!(
+                "{} already exists; edit {} directly to change wc_daemon.",
+                config_path.display(),
+                config_path.display()
+            );
         }
+        let content = fs::read_to_string(config_path)?;
+        let config = toml::from_str::<AppConfig>(&content)?;
+        let root_path = expand_tilde(&config.walls_dir, home_dir);
+        let genres = genre_loader(&root_path)?;
+        return Ok((config, genres));
     }
 
     let default_root = expand_tilde(&default_walls_dir(), home_dir);
     let genres = genre_loader(&default_root)?;
-    let config = build_default_config(&genres);
+    let config = build_default_config(&genres, initial_wc_daemon);
     let toml_string = format_config_toml(&config);
 
     if let Some(parent) = config_path.parent() {
-        let _ = fs::create_dir_all(parent);
+        fs::create_dir_all(parent)?;
     }
-    let _ = fs::write(config_path, toml_string);
+    fs::write(config_path, toml_string)?;
 
     Ok((config, genres))
 }

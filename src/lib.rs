@@ -27,6 +27,10 @@ fn get_wallpaper_genres_list(root_path: &Path) -> Result<Vec<PathBuf>, Box<dyn s
 }
 
 pub fn run_shuffle() -> Result<(), Box<dyn std::error::Error>> {
+    run_shuffle_with_daemon(None)
+}
+
+pub fn run_shuffle_with_daemon(wc_daemon: Option<&str>) -> Result<(), Box<dyn std::error::Error>> {
     let home_dir = dirs::home_dir().ok_or("Could not find Home")?;
 
     let config_path = home_dir
@@ -34,8 +38,12 @@ pub fn run_shuffle() -> Result<(), Box<dyn std::error::Error>> {
         .join("wall_shuff")
         .join("config.toml");
 
-    let (app_config, genres) =
-        config::load_or_create_config(&config_path, get_wallpaper_genres_list, &home_dir)?;
+    let (app_config, genres) = config::load_or_create_config(
+        &config_path,
+        get_wallpaper_genres_list,
+        &home_dir,
+        wc_daemon,
+    )?;
 
     let history_root = home_dir.join(".local").join("state").join("wall_shuff");
     let history_path = history_root.join("history.toml");
