@@ -21,24 +21,21 @@ fn get_wallpaper_genres_list(root_path: &Path) -> Result<Vec<PathBuf>, Box<dyn s
         .collect();
 
     if genres.is_empty() {
-        return Err("No directories found in ~/Pictures/Wallpapers".into());
+        return Err(format!("No directories found in {}", root_path.display()).into());
     }
     Ok(genres)
 }
 
 pub fn run_shuffle() -> Result<(), Box<dyn std::error::Error>> {
     let home_dir = dirs::home_dir().ok_or("Could not find Home")?;
-    let pictures_dir = dirs::picture_dir().ok_or("Could not find Pictures")?;
-    let root_path = pictures_dir.join("Wallpapers");
-
-    let genres = get_wallpaper_genres_list(&root_path)?;
 
     let config_path = home_dir
         .join(".config")
         .join("wall_shuff")
         .join("config.toml");
 
-    let app_config = config::load_or_create_config(&config_path, &genres);
+    let (app_config, genres) =
+        config::load_or_create_config(&config_path, get_wallpaper_genres_list, &home_dir)?;
 
     let history_root = home_dir.join(".local").join("state").join("wall_shuff");
     let history_path = history_root.join("history.toml");
