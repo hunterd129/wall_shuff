@@ -30,15 +30,31 @@ pub fn expand_tilde(raw_path: &str, home_dir: &Path) -> PathBuf {
     }
 }
 
+const BOLD_RED: &str = "\x1b[1;31m";
+const GREEN: &str = "\x1b[32m";
+const RESET: &str = "\x1b[0m";
+
+pub fn err_tag() -> String {
+    format!("{BOLD_RED}ERROR{RESET}")
+}
+
+pub fn green(val: impl std::fmt::Display) -> String {
+    format!("{GREEN}{val}{RESET}")
+}
+
+pub fn format_error(summary: &str, details: &str) -> String {
+    format!("{}: {summary}:\n\n{details}", err_tag())
+}
+
 pub fn normalize_wc_daemon(raw: &str) -> Result<String, Box<dyn std::error::Error>> {
     match raw.trim().to_lowercase().as_str() {
         "dux-shell" => Ok("dux-shell".to_string()),
         "noctalia" => Ok("noctalia".to_string()),
         "swaybg" => Ok("swaybg".to_string()),
         "awww" => Ok("awww".to_string()),
-        _ => Err(format!(
-            "Unsupported wc_daemon '{}'. Supported choices: dux-shell, noctalia, swaybg, awww",
-            raw
+        _ => Err(format_error(
+            &format!("Unsupported wc_daemon '{}'", green(raw)),
+            "Supported choices:\n   dux-shell,\n   noctalia,\n   swaybg,\n   awww",
         )
         .into()),
     }
@@ -70,7 +86,7 @@ fn format_config_toml(config: &AppConfig) -> String {
 
     format!(
         "# wall_shuff Configuration\n\n\
-         # Root directory containing wallpaper genre subdirectories.\n\
+         # Root directory containing wallpaper sub-directories.\n\
          # Supports leading \"~/\" expansion.\n\
          walls_dir = \"{}\"\n\n\
          # Desktop backend setting. Choices: \"auto\", \"gnome\", \"kde\", \"N/A\"\n\
@@ -102,8 +118,7 @@ pub fn load_or_create_config(
     if config_path.exists() {
         if initial_wc_daemon.is_some() {
             println!(
-                "{} already exists; edit {} directly to change wc_daemon.",
-                config_path.display(),
+                "config.toml already exists. Edit {} directly to change wc_daemon.",
                 config_path.display()
             );
         }

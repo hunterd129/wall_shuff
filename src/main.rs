@@ -1,4 +1,6 @@
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+use std::process;
+
+fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
     let mut wc_daemon: Option<String> = None;
 
@@ -13,5 +15,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
-    wall_shuff::run_shuffle_with_daemon(wc_daemon.as_deref())
+    wall_shuff::run_shuff_with_daemon(wc_daemon.as_deref())
+}
+
+fn main() {
+    if let Err(err) = run() {
+        eprintln!("{err}");
+        process::exit(1);
+    }
 }
