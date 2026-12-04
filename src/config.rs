@@ -36,9 +36,8 @@ pub fn normalize_wc_daemon(raw: &str) -> Result<String, Box<dyn std::error::Erro
         "noctalia" => Ok("noctalia".to_string()),
         "swaybg" => Ok("swaybg".to_string()),
         "awww" => Ok("awww".to_string()),
-        "n/a" => Ok("N/A".to_string()),
         _ => Err(format!(
-            "Unsupported --wc-daemon '{}'. Supported choices: dux-shell, noctalia, swaybg, awww, N/A",
+            "Unsupported wc_daemon '{}'. Supported choices: dux-shell, noctalia, swaybg, awww",
             raw
         )
         .into()),
@@ -78,7 +77,7 @@ fn format_config_toml(config: &AppConfig) -> String {
          # \"auto\" resolves dynamically using $XDG_CURRENT_DESKTOP on Linux.\n\
          # Set to \"auto\" by default.\n\
          de_backend = \"{}\"\n\n\
-         # Wallpaper Daemon for wayland compositors. Used if de_backend resolves to a WC.\n\n\
+         # Wallpaper Daemon for wayland compositors. Used if de_backend resolves to a WC.\n\
          # Supported choices: \"dux-shell\", \"noctalia\", \"swaybg\", \"awww\", \"N/A\"\n\
          wc_daemon = \"{}\"\n\n\
          history_limit = {}\n\n\
