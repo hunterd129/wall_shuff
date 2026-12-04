@@ -16,3 +16,5 @@ chrono = "0.4"
 [profile.release]
 opt-level = 3
 strip = true
+lto = true
+codegen-units = 1
