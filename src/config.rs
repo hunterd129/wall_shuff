@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct AppConfig {
@@ -31,11 +32,16 @@ pub fn expand_tilde(raw_path: &str, home_dir: &Path) -> PathBuf {
 }
 
 const BOLD_RED: &str = "\x1b[1;31m";
+const YELLOW: &str = "\x1b[33m";
 const GREEN: &str = "\x1b[32m";
 const RESET: &str = "\x1b[0m";
 
 pub fn err_tag() -> String {
     format!("{BOLD_RED}ERROR{RESET}")
+}
+
+pub fn warn_tag() -> String {
+    format!("{YELLOW}WARNING{RESET}")
 }
 
 pub fn green(val: impl std::fmt::Display) -> String {
@@ -58,6 +64,144 @@ pub fn normalize_wc_daemon(raw: &str) -> Result<String, Box<dyn std::error::Erro
         )
         .into()),
     }
+}
+
+pub fn config_update(
+    config_path: &Path,
+    dir_loader: impl FnOnce(&Path) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>>,
+    home_dir: &Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    if !config_path.exists() {
+        return Err(format_error(
+            &format!(
+                "Config file does not exist: '{}'",
+                green(config_path.display())
+            ),
+            &format!(
+                "Run {} first to generate a default config.",
+                green("wall_shuff")
+            ),
+        )
+        .into());
+    }
+
+    let content = fs::read_to_string(config_path)?;
+    let mut config = toml::from_str::<AppConfig>(&content)?;
+    let root_path = expand_tilde(&config.walls_dir, home_dir);
+    let dirs = dir_loader(&root_path)?;
+
+    let mut added = Vec::new();
+    for dir_path in dirs {
+        if let Some(filename) = dir_path.file_name() {
+            let dir_name = filename.to_string_lossy().into_owned();
+            if !config.weights.contains_key(&dir_name) {
+                config.weights.insert(dir_name.clone(), 0.0);
+                added.push(dir_name);
+            }
+        }
+    }
+
+    if added.is_empty() {
+        println!(
+            "No new directories found in '{}'. '{}' is already up to date.",
+            green(root_path.display()),
+            green(config_path.display())
+        );
+        return Ok(());
+    }
+
+    added.sort();
+    let toml_string = format_config_toml(&config);
+    fs::write(config_path, toml_string)?;
+
+    println!(
+        "Added {} new directory weight(s) to '{}' with default weight {}:",
+        green(added.len()),
+        green(config_path.display()),
+        green("0.0")
+    );
+    for name in added {
+        println!("   {} = 0.0", green(name));
+    }
+    println!(
+        "\nSet your preferred weights under {} in '{}'.",
+        green("[weights]"),
+        green(config_path.display())
+    );
+
+    Ok(())
+}
+
+pub fn config_show(config_path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    if !config_path.exists() {
+        return Err(format_error(
+            &format!(
+                "Config file does not exist: '{}'",
+                green(config_path.display())
+            ),
+            &format!(
+                "Run {} first to generate a default config.",
+                green("wall_shuff")
+            ),
+        )
+        .into());
+    }
+
+    let content = fs::read_to_string(config_path)?;
+    print!("{content}");
+    Ok(())
+}
+
+pub fn config_edit(config_path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    if !config_path.exists() {
+        return Err(format_error(
+            &format!(
+                "Config file does not exist: '{}'",
+                green(config_path.display())
+            ),
+            &format!(
+                "Run {} first to generate a default config.",
+                green("wall_shuff")
+            ),
+        )
+        .into());
+    }
+
+    let editor = std::env::var("EDITOR")
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .ok_or_else(|| {
+            format_error(
+                &format!("{} environment variable is not set", green("EDITOR")),
+                &format!(
+                    "Set {} (for example, {} or {}) before running {}.",
+                    green("EDITOR"),
+                    green("export EDITOR=nvim"),
+                    green("export EDITOR=nano"),
+                    green("wall_shuff --config edit")
+                ),
+            )
+        })?;
+
+    let status = Command::new(&editor).arg(config_path).status()?;
+    if !status.success() {
+        return Err(format_error(
+            &format!(
+                "Editor '{}' exited with status {}",
+                green(&editor),
+                green(status)
+            ),
+            &format!(
+                "Check '{}' manually or verify your {} configuration.",
+                green(config_path.display()),
+                green("EDITOR")
+            ),
+        )
+        .into());
+    }
+
+    Ok(())
 }
 
 fn build_default_config(available_genres: &[PathBuf], wc_daemon: Option<&str>) -> AppConfig {

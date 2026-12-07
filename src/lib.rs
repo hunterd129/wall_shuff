@@ -14,7 +14,7 @@ struct History {
     recent: Vec<PathBuf>,
 }
 
-fn get_wall_dirs_list(root_path: &Path) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>> {
+pub fn get_wall_dirs_list(root_path: &Path) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>> {
     if !root_path.exists() {
         return Err(format_error(
             &format!(
@@ -55,7 +55,7 @@ fn get_wall_dirs_list(root_path: &Path) -> Result<Vec<PathBuf>, Box<dyn std::err
         return Err(format_error(
             &format!("No directories found in '{}'", green(root_path.display())),
             &format!(
-                "Add at least one subdirectory inside '{}'\nor update '{}' in'{}'.",
+                "Add at least one subdirectory inside '{}'\nor update '{}' in '{}'.",
                 green(root_path.display()),
                 green("walls_dir"),
                 green("~/.config/wall_shuff/config.toml")
@@ -91,6 +91,7 @@ pub fn run_shuff_with_daemon(wc_daemon: Option<&str>) -> Result<(), Box<dyn std:
 
     let mut rng = rand::thread_rng();
     let mut weights = Vec::new();
+    let mut unknown_dirs = Vec::new();
 
     for dir_path in &wall_dirs {
         let dir_name = dir_path
@@ -99,8 +100,34 @@ pub fn run_shuff_with_daemon(wc_daemon: Option<&str>) -> Result<(), Box<dyn std:
             .to_string_lossy()
             .into_owned();
 
-        let weight = app_config.weights.get(&dir_name).cloned().unwrap_or(1.0);
-        weights.push(weight);
+        match app_config.weights.get(&dir_name) {
+            Some(&weight) => weights.push(weight),
+            None => {
+                weights.push(0.0);
+                unknown_dirs.push(dir_name);
+            }
+        }
+    }
+
+    if !unknown_dirs.is_empty() {
+        let parent_display = wall_dirs
+            .first()
+            .and_then(|p| p.parent())
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| app_config.walls_dir.clone());
+
+        eprintln!(
+            "{}: unconfigured dir(s) in '{}': {}.\nrun `{}` or add manually to {}.",
+            config::warn_tag(),
+            green(parent_display),
+            unknown_dirs
+                .iter()
+                .map(|d| format!("'{}'", green(d)))
+                .collect::<Vec<_>>()
+                .join(", "),
+            green("wall_shuff --config update"),
+            green("[weights]"),
+        );
     }
 
     let total_weight: f64 = weights.iter().sum();
