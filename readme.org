@@ -8,6 +8,9 @@ The primary issue with how most operating systems, desktop environments, and win
 
 The purpose of this software is to randomly choose a genre category, then select an image from within that category while keeping a rolling list of recent images to avoid repeats.
 
+* Disclaimer
+  This is vibe-coded with the help of Google Gemini as I am certainly not smart enough to make this on my own, nor would I claim to be.
+
 * Supported Environments
 
 | Operating System / Desktop Environment | Command / Protocol Used         | Status    |
