@@ -33,6 +33,7 @@ pub fn expand_tilde(raw_path: &str, home_dir: &Path) -> PathBuf {
 
 const BOLD_RED: &str = "\x1b[1;31m";
 const YELLOW: &str = "\x1b[33m";
+const BOLD_BLUE: &str = "\x1b[1;34m";
 const GREEN: &str = "\x1b[32m";
 const RESET: &str = "\x1b[0m";
 
@@ -42,6 +43,10 @@ pub fn err_tag() -> String {
 
 pub fn warn_tag() -> String {
     format!("{YELLOW}WARNING{RESET}")
+}
+
+pub fn note_tag() -> String {
+    format!("{BOLD_BLUE}NOTE{RESET}")
 }
 
 pub fn green(val: impl std::fmt::Display) -> String {

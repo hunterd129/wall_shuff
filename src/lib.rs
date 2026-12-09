@@ -10,8 +10,119 @@ use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 
 #[derive(Serialize, Deserialize, Default)]
-struct History {
-    recent: Vec<PathBuf>,
+pub struct History {
+    pub recent: Vec<PathBuf>,
+    #[serde(default)]
+    pub paused: bool,
+}
+
+pub fn wall_name_parts(path: &Path) -> (String, String) {
+    let dir_name = path
+        .parent()
+        .and_then(|p| p.file_name())
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    let img_name = path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    (dir_name, img_name)
+}
+
+fn hist_file_path() -> PathBuf {
+    dirs::home_dir()
+        .unwrap()
+        .join(".local")
+        .join("state")
+        .join("wall_shuff")
+        .join("history.toml")
+}
+
+fn hist_load(hist_path: &Path) -> History {
+    fs::read_to_string(hist_path)
+        .ok()
+        .and_then(|content| toml::from_str(&content).ok())
+        .unwrap_or_default()
+}
+
+pub fn hist_show() -> Result<(), Box<dyn std::error::Error>> {
+    let hist_path = hist_file_path();
+    if !hist_path.exists() {
+        return Err(format_error(
+            &format!(
+                "History file does not exist: '{}",
+                green(hist_path.display())
+            ),
+            &format!("Run {} first to generate history.", green("wall_shuff")),
+        )
+        .into());
+    }
+
+    let content = fs::read_to_string(&hist_path)?;
+    print!("{content}");
+    Ok(())
+}
+
+pub fn hist_current() -> Result<(), Box<dyn std::error::Error>> {
+    let history_path = hist_file_path();
+    let history = hist_load(&history_path);
+
+    let current_path = history.recent.last().ok_or_else(|| {
+        format_error(
+            "No current wallpaper found in history",
+            &format!(
+                "Run {} to set a wallpaper or check '{}'.",
+                green("wall_shuff"),
+                green(history_path.display())
+            ),
+        )
+    })?;
+
+    let (dir_name, img_name) = wall_name_parts(current_path);
+    println!(
+        "---Directory---\n{}\n\n---Image---\n{}",
+        green(dir_name),
+        green(img_name)
+    );
+    Ok(())
+}
+
+pub fn hist_pause() -> Result<(), Box<dyn std::error::Error>> {
+    let hist_path = hist_file_path();
+    let mut history = hist_load(&hist_path);
+
+    if history.paused {
+        println!(
+            "{}: history is already paused. Run {} to resume.",
+            config::note_tag(),
+            green("wall_shuff -H resume")
+        );
+        return Ok(());
+    }
+
+    if let Some(parent) = hist_path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+
+    history.paused = true;
+    fs::write(&hist_path, toml::to_string_pretty(&history)?)?;
+    println!("History is now paused.");
+    Ok(())
+}
+
+pub fn hist_resume() -> Result<(), Box<dyn std::error::Error>> {
+    let hist_path = hist_file_path();
+    if let Some(parent) = hist_path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+
+    let mut history = hist_load(&hist_path);
+    history.paused = false;
+    fs::write(&hist_path, toml::to_string_pretty(&history)?)?;
+    println!("Wallpaper shuffling resuming now...");
+    Ok(())
 }
 
 pub fn get_wall_dirs_list(root_path: &Path) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>> {
@@ -82,11 +193,12 @@ pub fn run_shuff_with_daemon(wc_daemon: Option<&str>) -> Result<(), Box<dyn std:
     let (app_config, wall_dirs) =
         config::load_or_create_config(&config_path, get_wall_dirs_list, &home_dir, wc_daemon)?;
 
-    let history_root = home_dir.join(".local").join("state").join("wall_shuff");
-    let history_path = history_root.join("history.toml");
+    let hist_root = home_dir.join(".local").join("state").join("wall_shuff");
 
-    if !history_root.exists() {
-        fs::create_dir_all(&history_root)?;
+    let hist_path = hist_root.join("history.toml");
+
+    if !hist_root.exists() {
+        fs::create_dir_all(&hist_root)?;
     }
 
     let mut rng = rand::thread_rng();
@@ -117,7 +229,7 @@ pub fn run_shuff_with_daemon(wc_daemon: Option<&str>) -> Result<(), Box<dyn std:
             .unwrap_or_else(|| app_config.walls_dir.clone());
 
         eprintln!(
-            "{}: unconfigured dir(s) in '{}': {}.\nrun `{}` or add manually to {}.",
+            "{}: Unconfigured dir(s) in '{}': {}.\nRun `{}` or add manually to {}.",
             config::warn_tag(),
             green(parent_display),
             unknown_dirs
@@ -160,10 +272,7 @@ pub fn run_shuff_with_daemon(wc_daemon: Option<&str>) -> Result<(), Box<dyn std:
         .into());
     }
 
-    let mut history: History = fs::read_to_string(&history_path)
-        .ok()
-        .and_then(|content| toml::from_str(&content).ok())
-        .unwrap_or_default();
+    let mut history = hist_load(&hist_path);
 
     let fresh_options: Vec<PathBuf> = entries
         .iter()
@@ -174,15 +283,19 @@ pub fn run_shuff_with_daemon(wc_daemon: Option<&str>) -> Result<(), Box<dyn std:
     let wall = if !fresh_options.is_empty() {
         fresh_options.choose(&mut rng).unwrap().clone()
     } else {
-        history.recent.clear();
+        if !history.paused {
+            history.recent.clear();
+        }
         entries.choose(&mut rng).unwrap().clone()
     };
 
-    if history.recent.len() >= app_config.history_limit {
-        history.recent.remove(0);
+    if !history.paused {
+        if history.recent.len() >= app_config.history_limit {
+            history.recent.remove(0);
+        }
+        history.recent.push(wall.clone());
+        fs::write(&hist_path, toml::to_string_pretty(&history)?)?;
     }
-    history.recent.push(wall.clone());
-    fs::write(&history_path, toml::to_string_pretty(&history)?)?;
 
     backends::set_wallpaper(&wall, &app_config)?;
 
