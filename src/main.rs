@@ -7,30 +7,73 @@ enum ConfigAction {
     Edit,
 }
 
+enum HistAction {
+    Show,
+    Current,
+    Pause,
+    Resume,
+}
+
+fn print_help() {
+    println!(
+        "{} — Linux wallpaper shuffler\n\n\
+         Usage:\n\
+            {} [OPTIONS]\n\n\
+         Options:\n\
+            {} <name>                  Set Wayland daemon on initial config creation\n\
+                                           (also supports {} and {})\n\
+            {} <subcommand>            Manage configuration ({}, {}, {})\n\
+            {} <subcommand>            Manage history & pause state ({}, {}, {}, {})\n\
+            {}                         Show this help message",
+        green("wall_shuff"),
+        green("wall_shuff"),
+        green("-w, --wayland-daemon"),
+        green("--wc-daemon <name>"),
+        green("--wc-daemon=<name>"),
+        green("-c, --config"),
+        green("update"),
+        green("show"),
+        green("edit"),
+        green("-H, --history"),
+        green("show"),
+        green("current"),
+        green("pause"),
+        green("resume"),
+        green("-h, --help"),
+    );
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
     let mut wc_daemon: Option<String> = None;
     let mut config_action: Option<ConfigAction> = None;
+    let mut hist_action: Option<HistAction> = None;
 
     while let Some(arg) = args.next() {
-        if arg == "--wc-daemon" {
+        if arg == "-h" || arg == "--help" {
+            print_help();
+            return Ok(());
+        } else if arg == "-w" || arg == "--wayland-daemon" || arg == "--wc-daemon" {
             let val = args.next().ok_or_else(|| {
                 format_error(
-                    &format!("{} requires a daemon name", green("--wc-daemon")),
+                    &format!("{} requires a daemon name", green(&arg)),
                     &format!(
                         "Pass a daemon name like {} or {}.",
-                        green("wall_shuff --wc-daemon swaybg"),
-                        green("wall_shuff --wc-daemon=awww")
+                        green("wall_shuff -w swaybg"),
+                        green("wall_shuff --wayland-daemon awww")
                     ),
                 )
             })?;
             wc_daemon = Some(wall_shuff::config::normalize_wc_daemon(&val)?);
-        } else if let Some(val) = arg.strip_prefix("--wc-daemon=") {
+        } else if let Some(val) = arg
+            .strip_prefix("--wayland-daemon=")
+            .or_else(|| arg.strip_prefix("--wc-daemon="))
+        {
             wc_daemon = Some(wall_shuff::config::normalize_wc_daemon(val)?);
-        } else if arg == "--config" {
+        } else if arg == "-c" || arg == "--config" {
             let subcmd = args.next().ok_or_else(|| {
                 format_error(
-                    &format!("{} requires a subcommand", green("--config")),
+                    &format!("{} requires a subcommand", green(&arg)),
                     &format!(
                         "Available subcommands:\n   {}\n   {}\n   {}",
                         green("update"),
@@ -46,11 +89,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 "edit" => config_action = Some(ConfigAction::Edit),
                 _ => {
                     return Err(format_error(
-                        &format!(
-                            "Unknown {} subcommand '{}'",
-                            green("--config"),
-                            green(&subcmd)
-                        ),
+                        &format!("Unknown {} subcommand '{}'", green(&arg), green(&subcmd)),
                         &format!(
                             "Supported subcommands:\n   {}\n   {}\n   {}",
                             green("update"),
@@ -61,13 +100,48 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     .into());
                 }
             }
+        } else if arg == "-H" || arg == "--history" {
+            let subcmd = args.next().ok_or_else(|| {
+                format_error(
+                    &format!("{} requires a subcommand", green(&arg)),
+                    &format!(
+                        "Available subcommands:\n   {}\n   {}\n   {}\n   {}",
+                        green("show"),
+                        green("current"),
+                        green("pause"),
+                        green("resume")
+                    ),
+                )
+            })?;
+
+            match subcmd.as_str() {
+                "show" => hist_action = Some(HistAction::Show),
+                "current" => hist_action = Some(HistAction::Current),
+                "pause" => hist_action = Some(HistAction::Pause),
+                "resume" => hist_action = Some(HistAction::Resume),
+                _ => {
+                    return Err(format_error(
+                        &format!("Unknown {} subcommand '{}'", green(&arg), green(&subcmd)),
+                        &format!(
+                            "Supported subcommands:\n   {}\n   {}\n   {}\n   {}",
+                            green("show"),
+                            green("current"),
+                            green("pause"),
+                            green("resume")
+                        ),
+                    )
+                    .into());
+                }
+            }
         } else {
             return Err(format_error(
                 &format!("Unknown argument '{}'", green(&arg)),
                 &format!(
-                    "Supported options:\n   {}\n   {}",
-                    green("--wc-daemon <name>"),
-                    green("--config update|show|edit")
+                    "Supported options:\n   {}\n   {}\n   {}\n   {}",
+                    green("-w, --wayland-daemon <name>"),
+                    green("-c, --config update|show|edit"),
+                    green("-H, --history show|current|pause|resume"),
+                    green("-h, --help")
                 ),
             )
             .into());
@@ -89,6 +163,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             )?,
             ConfigAction::Show => wall_shuff::config::config_show(&config_path)?,
             ConfigAction::Edit => wall_shuff::config::config_edit(&config_path)?,
+        }
+
+        return Ok(());
+    }
+
+    if let Some(action) = hist_action {
+        match action {
+            HistAction::Show => wall_shuff::hist_show()?,
+            HistAction::Current => wall_shuff::hist_current()?,
+            HistAction::Pause => wall_shuff::hist_pause()?,
+            HistAction::Resume => wall_shuff::hist_resume()?,
         }
 
         return Ok(());
