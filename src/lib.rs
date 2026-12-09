@@ -121,7 +121,7 @@ pub fn hist_resume() -> Result<(), Box<dyn std::error::Error>> {
     let mut history = hist_load(&hist_path);
     history.paused = false;
     fs::write(&hist_path, toml::to_string_pretty(&history)?)?;
-    println!("Wallpaper shuffling resuming now...");
+    println!("history resuming now...");
     Ok(())
 }
 
