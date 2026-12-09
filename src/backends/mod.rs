@@ -7,19 +7,19 @@ pub mod kde;
 pub mod wc_daemon;
 
 fn send_success_notification(path: &Path) {
-    let abs_path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let image_path = abs_path.to_str().unwrap_or_default();
+    let absol_path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let image_path = absol_path.to_str().unwrap_or_default();
 
-    let genre_name = path
+    let dir_name = path
         .parent()
         .and_then(|p| p.file_name())
         .unwrap_or_default()
         .to_string_lossy();
-    let file_name = path.file_name().unwrap_or_default().to_string_lossy();
+    let img_name = path.file_name().unwrap_or_default().to_string_lossy();
 
     let body_string = format!(
         "<b>Directory:</b> {} | <b>Image:</b> {}",
-        genre_name, file_name
+        dir_name, img_name
     );
 
     let _ = Notification::new()
