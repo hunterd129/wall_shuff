@@ -1,6 +1,6 @@
 .PHONY: all build install service clean
 
-BIN_DIR ?= /usr/local/bin
+BIN_DIR ?= /usr/local
 SERVICE_DIR ?= $(HOME)/.config/systemd/user
 SERVICE_NAME ?= wall_shuffd.service
 
@@ -26,7 +26,8 @@ endif
 install: build
 	@mkdir -p "$(BIN_DIR)" "$(SERVICE_DIR)"
 	@printf '\033[1;34m==> Installing binaries and service...\033[0m\n'
-	@install -m 755 target/release/wall_shuff "$(BIN_DIR)/wall_shuff"
+	@install -m 755 target/release/wall_shuff "$(BIN_DIR)/bin/wall_shuff"
+	@install -Dm 644 resources/default.toml  "$(BIN_DIR)/share/wall_shuff/default.toml"
 	@if [ -f target/release/wall_shuffd ]; then \
 		install -m 755 target/release/wall_shuffd "$(BIN_DIR)/wall_shuffd"; \
 	fi

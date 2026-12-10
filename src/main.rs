@@ -5,6 +5,7 @@ enum ConfigAction {
     Update,
     Show,
     Edit,
+    Gen,
 }
 
 enum HistAction {
@@ -24,7 +25,8 @@ fn print_help() {
                                            (also supports {} and {})\n\
             {} <subcommand>            Manage configuration ({}, {}, {})\n\
             {} <subcommand>            Manage history & pause state ({}, {}, {}, {})\n\
-            {}                         Show this help message",
+            {}                         Show this help message,
+            {} <subcommand>            Generate configuration",
         green("wall_shuff"),
         green("wall_shuff"),
         green("-w, --wayland-daemon"),
@@ -34,6 +36,7 @@ fn print_help() {
         green("update"),
         green("show"),
         green("edit"),
+        green("gen"),
         green("-H, --history"),
         green("show"),
         green("current"),
@@ -75,10 +78,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 format_error(
                     &format!("{} requires a subcommand", green(&arg)),
                     &format!(
-                        "Available subcommands:\n   {}\n   {}\n   {}",
+                        "Available subcommands:\n   {}\n   {}\n   {}\n  {}",
                         green("update"),
                         green("show"),
-                        green("edit")
+                        green("edit"),
+                        green("gen")
                     ),
                 )
             })?;
@@ -87,14 +91,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 "update" => config_action = Some(ConfigAction::Update),
                 "show" => config_action = Some(ConfigAction::Show),
                 "edit" => config_action = Some(ConfigAction::Edit),
+                "gen" => config_action = Some(ConfigAction::Gen),
                 _ => {
                     return Err(format_error(
                         &format!("Unknown {} subcommand '{}'", green(&arg), green(&subcmd)),
                         &format!(
-                            "Supported subcommands:\n   {}\n   {}\n   {}",
+                            "Supported subcommands:\n   {}\n   {}\n   {}\n  {}",
                             green("update"),
                             green("show"),
-                            green("edit")
+                            green("edit"),
+                            green("gen")
                         ),
                     )
                     .into());
@@ -139,7 +145,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 &format!(
                     "Supported options:\n   {}\n   {}\n   {}\n   {}",
                     green("-w, --wayland-daemon <name>"),
-                    green("-c, --config update|show|edit"),
+                    green("-c, --config update|show|edit|gen"),
                     green("-H, --history show|current|pause|resume"),
                     green("-h, --help")
                 ),
@@ -163,6 +169,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             )?,
             ConfigAction::Show => wall_shuff::config::config_show(&config_path)?,
             ConfigAction::Edit => wall_shuff::config::config_edit(&config_path)?,
+            ConfigAction::Gen => wall_shuff::config::config_create(
+                &config_path,
+                wall_shuff::get_wall_dirs_list,
+                &home_dir,
+                wc_daemon.as_deref(),
+            )?,
         }
 
         return Ok(());

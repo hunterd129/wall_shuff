@@ -21,10 +21,12 @@ fn default_walls_dir() -> String {
     "~/Pictures/Wallpapers".to_string()
 }
 
-pub fn expand_tilde(raw_path: &str, home_dir: &Path) -> PathBuf {
-    if raw_path == "~" {
+pub fn expand_path(raw_path: &str, home_dir: &Path) -> PathBuf {
+    if raw_path == "~" || raw_path == "$HOME" {
         home_dir.to_path_buf()
     } else if let Some(rest) = raw_path.strip_prefix("~/") {
+        home_dir.join(rest)
+    } else if let Some(rest) = raw_path.strip_prefix("$HOME/") {
         home_dir.join(rest)
     } else {
         PathBuf::from(raw_path)
@@ -36,6 +38,17 @@ const YELLOW: &str = "\x1b[33m";
 const BOLD_BLUE: &str = "\x1b[1;34m";
 const GREEN: &str = "\x1b[32m";
 const RESET: &str = "\x1b[0m";
+
+pub const CONFIG_DEFAULT: &str = "/usr/local/share/wall_shuff/default.toml";
+
+pub fn config_load_default(home_dir: &Path) -> Result<AppConfig, Box<dyn std::error::Error>> {
+    let content = fs::read_to_string(CONFIG_DEFAULT)?;
+    let mut config = toml::from_str::<AppConfig>(&content)?;
+    config.walls_dir = expand_path(&config.walls_dir, home_dir)
+        .to_string_lossy()
+        .into_owned();
+    Ok(config)
+}
 
 pub fn err_tag() -> String {
     format!("{BOLD_RED}ERROR{RESET}")
@@ -92,7 +105,7 @@ pub fn config_update(
 
     let content = fs::read_to_string(config_path)?;
     let mut config = toml::from_str::<AppConfig>(&content)?;
-    let root_path = expand_tilde(&config.walls_dir, home_dir);
+    let root_path = expand_path(&config.walls_dir, home_dir);
     let dirs = dir_loader(&root_path)?;
 
     let mut added = Vec::new();
@@ -258,29 +271,39 @@ fn format_config_toml(config: &AppConfig) -> String {
     )
 }
 
-pub fn load_or_create_config(
+pub fn config_load(
     config_path: &Path,
-    genre_loader: impl FnOnce(&Path) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>>,
+    home_dir: &Path,
+) -> Result<AppConfig, Box<dyn std::error::Error>> {
+    let content = fs::read_to_string(config_path)?;
+    let mut config = toml::from_str::<AppConfig>(&content)?;
+    config.walls_dir = expand_path(&config.walls_dir, home_dir)
+        .to_string_lossy()
+        .into_owned();
+    Ok(config)
+}
+pub fn config_create(
+    config_path: &Path,
+    dir_loader: impl FnOnce(&Path) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>>,
     home_dir: &Path,
     initial_wc_daemon: Option<&str>,
-) -> Result<(AppConfig, Vec<PathBuf>), Box<dyn std::error::Error>> {
+) -> Result<(), Box<dyn std::error::Error>> {
     if config_path.exists() {
-        if initial_wc_daemon.is_some() {
-            println!(
-                "config.toml already exists. Edit {} directly to change wc_daemon.",
-                config_path.display()
-            );
-        }
-        let content = fs::read_to_string(config_path)?;
-        let config = toml::from_str::<AppConfig>(&content)?;
-        let root_path = expand_tilde(&config.walls_dir, home_dir);
-        let genres = genre_loader(&root_path)?;
-        return Ok((config, genres));
+        return Err(format_error(
+            &format!("config already exists: '{}'", green(config_path.display())),
+            &format!(
+                "Use {} to inspect it, {} to edit it\n or {} to add new dir weights.",
+                green("wall_shuff -c show"),
+                green("wall_shuff -c edit"),
+                green("wall_shuff -c update")
+            ),
+        )
+        .into());
     }
 
-    let default_root = expand_tilde(&default_walls_dir(), home_dir);
-    let genres = genre_loader(&default_root)?;
-    let config = build_default_config(&genres, initial_wc_daemon);
+    let default_root = expand_path(&default_walls_dir(), home_dir);
+    let wall_dirs = dir_loader(&default_root)?;
+    let config = build_default_config(&wall_dirs, initial_wc_daemon);
     let toml_string = format_config_toml(&config);
 
     if let Some(parent) = config_path.parent() {
@@ -288,5 +311,6 @@ pub fn load_or_create_config(
     }
     fs::write(config_path, toml_string)?;
 
-    Ok((config, genres))
+    println!("Config generated at '{}'.", green(config_path.display()));
+    Ok(())
 }

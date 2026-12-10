@@ -108,7 +108,7 @@ pub fn hist_pause() -> Result<(), Box<dyn std::error::Error>> {
 
     history.paused = true;
     fs::write(&hist_path, toml::to_string_pretty(&history)?)?;
-    println!("History is now paused.");
+    println!("Pausing history...");
     Ok(())
 }
 
@@ -123,6 +123,17 @@ pub fn hist_resume() -> Result<(), Box<dyn std::error::Error>> {
     fs::write(&hist_path, toml::to_string_pretty(&history)?)?;
     println!("history resuming now...");
     Ok(())
+}
+
+pub fn config_gen(wc_daemon: Option<&str>) -> Result<(), Box<dyn std::error::Error>> {
+    let home_dir = dirs::home_dir().unwrap();
+
+    let config_path = home_dir
+        .join(".config")
+        .join(".wall_shuff")
+        .join(".config.toml");
+
+    config::config_create(&config_path, get_wall_dirs_list, &home_dir, wc_daemon)
 }
 
 pub fn get_wall_dirs_list(root_path: &Path) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>> {
@@ -190,11 +201,20 @@ pub fn run_shuff_with_daemon(wc_daemon: Option<&str>) -> Result<(), Box<dyn std:
         .join("wall_shuff")
         .join("config.toml");
 
-    let (app_config, wall_dirs) =
-        config::load_or_create_config(&config_path, get_wall_dirs_list, &home_dir, wc_daemon)?;
+    let mut app_config = if config_path.exists() {
+        config::config_load(&config_path, &home_dir)?
+    } else {
+        config::config_load_default(&home_dir)?
+    };
+
+    if let Some(daemon) = wc_daemon {
+        app_config.wc_daemon = daemon.to_string();
+    }
+
+    let walls_root = config::expand_path(&app_config.walls_dir, &home_dir);
+    let wall_dirs = get_wall_dirs_list(&walls_root)?;
 
     let hist_root = home_dir.join(".local").join("state").join("wall_shuff");
-
     let hist_path = hist_root.join("history.toml");
 
     if !hist_root.exists() {
@@ -202,7 +222,12 @@ pub fn run_shuff_with_daemon(wc_daemon: Option<&str>) -> Result<(), Box<dyn std:
     }
 
     let mut rng = rand::thread_rng();
-    let mut weights = Vec::new();
+    let fallback_weight = if app_config.weights.is_empty() {
+        1.0
+    } else {
+        0.0
+    };
+    let mut weights = Vec::with_capacity(wall_dirs.len());
     let mut unknown_dirs = Vec::new();
 
     for dir_path in &wall_dirs {
@@ -215,23 +240,19 @@ pub fn run_shuff_with_daemon(wc_daemon: Option<&str>) -> Result<(), Box<dyn std:
         match app_config.weights.get(&dir_name) {
             Some(&weight) => weights.push(weight),
             None => {
-                weights.push(0.0);
-                unknown_dirs.push(dir_name);
+                weights.push(fallback_weight);
+                if !app_config.weights.is_empty() {
+                    unknown_dirs.push(dir_name);
+                }
             }
         }
     }
 
     if !unknown_dirs.is_empty() {
-        let parent_display = wall_dirs
-            .first()
-            .and_then(|p| p.parent())
-            .map(|p| p.display().to_string())
-            .unwrap_or_else(|| app_config.walls_dir.clone());
-
         eprintln!(
             "{}: Unconfigured dir(s) in '{}': {}.\nRun `{}` or add manually to {}.",
             config::warn_tag(),
-            green(parent_display),
+            green(walls_root.display()),
             unknown_dirs
                 .iter()
                 .map(|d| format!("'{}'", green(d)))
