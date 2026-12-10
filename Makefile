@@ -24,12 +24,12 @@ else
 endif
 
 install: build
-	@mkdir -p "$(BIN_DIR)" "$(SERVICE_DIR)"
+	@mkdir -p "$(BIN_DIR)/bin" "$(SERVICE_DIR)"
 	@printf '\033[1;34m==> Installing binaries and service...\033[0m\n'
 	@install -m 755 target/release/wall_shuff "$(BIN_DIR)/bin/wall_shuff"
-	@install -Dm 644 resources/default.toml  "$(BIN_DIR)/share/wall_shuff/default.toml"
+	@install -Dm 644 resources/default.toml "$(BIN_DIR)/share/wall_shuff/default.toml"
 	@if [ -f target/release/wall_shuffd ]; then \
-		install -m 755 target/release/wall_shuffd "$(BIN_DIR)/wall_shuffd"; \
+		install -m 755 target/release/wall_shuffd "$(BIN_DIR)/bin/wall_shuffd"; \
 	fi
 	@if [ -f "resources/$(SERVICE_NAME)" ]; then \
 		install -m 644 "resources/$(SERVICE_NAME)" "$(SERVICE_DIR)/$(SERVICE_NAME)"; \
