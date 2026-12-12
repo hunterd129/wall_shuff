@@ -6,7 +6,6 @@ enum RotationInterval {
     Hourly,
     Daily,
     Weekly,
-    Never,
 }
 
 fn get_next_trigger_time(interval: &RotationInterval) -> chrono::DateTime<chrono::Local> {
@@ -16,12 +15,12 @@ fn get_next_trigger_time(interval: &RotationInterval) -> chrono::DateTime<chrono
 
     match interval {
         RotationInterval::Hourly => {
-            let top_of_current_hour = now
+            let top_of_the_hour = now
                 .with_minute(0)
                 .and_then(|dt| dt.with_second(0))
                 .and_then(|dt| dt.with_nanosecond(0));
 
-            match top_of_current_hour {
+            match top_of_the_hour {
                 Some(dt) => dt + ChronoDuration::hours(1),
                 None => now + ChronoDuration::hours(1),
             }
@@ -37,7 +36,6 @@ fn get_next_trigger_time(interval: &RotationInterval) -> chrono::DateTime<chrono
             }
         }
         RotationInterval::Weekly => now + ChronoDuration::weeks(1),
-        RotationInterval::Never => now + ChronoDuration::weeks(5200),
     }
 }
 
@@ -106,7 +104,6 @@ impl ksni::Tray for WallShuffTray {
                     make_interval_item("Daily (00:00:00)", RotationInterval::Daily).into(),
                     make_interval_item("Weekly", RotationInterval::Weekly).into(),
                     MenuItem::Separator,
-                    make_interval_item("Disabled / Manual Only", RotationInterval::Never).into(),
                 ],
                 ..Default::default()
             }
@@ -147,10 +144,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             last_interval = active_preset.clone();
             next_trigger_time = get_next_trigger_time(&active_preset);
             println!("Interval changed to {:?}", active_preset);
-        }
-
-        if active_preset == RotationInterval::Never {
-            continue;
         }
 
         if chrono::Local::now() >= next_trigger_time {
