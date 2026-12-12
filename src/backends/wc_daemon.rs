@@ -24,30 +24,6 @@ pub fn set_wallpaper(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std:
             }
         }
 
-        "swaybg" => {
-            let old_pids: Vec<String> =
-                String::from_utf8_lossy(&Command::new("pidof").arg("swaybg").output()?.stdout)
-                    .split_whitespace()
-                    .map(|s| s.to_string())
-                    .collect();
-
-            let spawn_result = Command::new("swaybg")
-                .args(["-i", image_path, "-m", "fill"])
-                .stdin(std::process::Stdio::null())
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null())
-                .spawn();
-
-            if let Err(e) = spawn_result {
-                return Err(format!("Failed to spawn swaybg: {}", e).into());
-            }
-
-            std::thread::sleep(std::time::Duration::from_millis(150));
-            for pid in old_pids {
-                let _ = Command::new("kill").arg(&pid).output();
-            }
-        }
-
         "awww" => {
             let output = Command::new("awww")
                 .args(["img", image_path, "--transition-type", "center"])

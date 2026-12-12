@@ -61,11 +61,10 @@ pub fn normalize_wc_daemon(raw: &str) -> Result<String, Box<dyn std::error::Erro
     match raw.trim().to_lowercase().as_str() {
         "dux-shell" => Ok("dux-shell".to_string()),
         "noctalia" => Ok("noctalia".to_string()),
-        "swaybg" => Ok("swaybg".to_string()),
         "awww" => Ok("awww".to_string()),
         _ => Err(format_error(
             &format!("Unsupported wc_daemon '{}'", green(raw)),
-            "Supported choices:\n   dux-shell,\n   noctalia,\n   swaybg,\n   awww",
+            "Supported choices:\n   dux-shell,\n   noctalia,\n   awww",
         )
         .into()),
     }
@@ -160,13 +159,10 @@ pub fn config_show(config_path: &Path) -> Result<(), Box<dyn std::error::Error>>
 pub fn config_edit(config_path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     if !config_path.exists() {
         return Err(format_error(
-            &format!(
-                "Config file does not exist: '{}'",
-                green(config_path.display())
-            ),
+            &format!("Config not found: '{}'", green(config_path.display())),
             &format!(
                 "Run {} first to generate a default config.",
-                green("wall_shuff")
+                green("wall_shuff [-c/--config] gen")
             ),
         )
         .into());
@@ -243,7 +239,7 @@ fn format_config_toml(config: &AppConfig) -> String {
          # Set to \"auto\" by default.\n\
          de_backend = \"{}\"\n\n\
          # Wallpaper Daemon for wayland compositors. Used if de_backend resolves to a WC.\n\
-         # Supported choices: \"dux-shell\", \"noctalia\", \"swaybg\", \"awww\", \"N/A\"\n\
+         # Supported choices: \"dux-shell\", \"noctalia\", \"awww\", \"N/A\"\n\
          wc_daemon = \"{}\"\n\n\
          history_limit = {}\n\n\
          [weights]\n\

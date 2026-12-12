@@ -29,9 +29,9 @@ smart enough to make this on my own, nor would I claim to be.
 | **Microsoft Windows**                  | Windows Desktop API             | Frozen    |
 | **GNOME Desktop**                      | gsettings                       | Supported |
 | **KDE Plasma 6**                       | qdbus6 / kwriteconfig6          | Supported |
-| **Niri**                               | dux-shell, Noctalia, Swaybg, awww | Supported |
-| **Hyprland**                           | dux-shell, Noctalia, Swaybg, awww | Supported |
-| **MangoWC**                            | dux-shell, Noctalia, Swaybg, awww | Supported |
+| **Niri**                               | dux-shell, Noctalia, awww | Supported |
+| **Hyprland**                           | dux-shell, Noctalia, awww | Supported |
+| **MangoWC**                            | dux-shell, Noctalia, awww | Supported |
 
 ## Configuration & History
 
@@ -51,8 +51,8 @@ wall_shuff [-c/--config] gen [-w/--wc-daemon] <supported_wallpaper_daemon>
 
 This will generate a configuration file and define `wc_daemon` ahead of time.
 
-Supported values for --wc-daemon include `dux-shell`, `noctalia`, `Swaybg`, `awww`,
-or `N/A` (if using a full DE. i.e. GNOME). If `config.toml` already exists,
+Supported values for `--wc-daemon` include `dux-shell`, `noctalia`, `awww`,
+or `N/A` (if using a full DE. I.E. GNOME). If `config.toml` already exists,
 edit it directly to change `wc_daemon` or `walls_dir`.
 
 In the case of users using a supported DE specifically (GNOME or KDE), running
@@ -62,7 +62,7 @@ this command is not needed and instead you can either leave it as default, or ru
 wall_shuff [-c/--config] gen
 ```
 
-if you wish to have some dirs chosen more under the `[weights]` section.
+If you wish to have certain directories chosen more under the `[weights]` section.
 
 ## Automation & Setup
 
@@ -86,7 +86,7 @@ git switch windows-freeze
 
 ### Linux
 
-#### Compliation & Installation
+#### Installation
 
 1. In the project root, build the release binary:
 
@@ -120,6 +120,6 @@ sys-tray icon under **rotation frequency**.
 
 ### Note
 
-Defaults to looking for Wallpaper child dirs under `~/Pictures/Wallpapers`.
-Set `walls_dir` in config.toml (supporting `~` path truncation)
+Defaults to looking for Wallpaper child directories under `~/Pictures/Wallpapers`.
+Set `walls_dir` in `config.toml` (supporting `~` path truncation)
 to use a different directory.
