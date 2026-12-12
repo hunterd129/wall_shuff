@@ -41,6 +41,7 @@ fn get_next_trigger_time(interval: &RotationInterval) -> chrono::DateTime<chrono
 
 struct WallShuffTray {
     selected_interval: Arc<Mutex<RotationInterval>>,
+    history_paused: Arc<Mutex<bool>>,
 }
 
 impl ksni::Tray for WallShuffTray {
@@ -66,15 +67,44 @@ impl ksni::Tray for WallShuffTray {
         let current = self.selected_interval.lock().unwrap().clone();
         let selected_interval = Arc::clone(&self.selected_interval);
 
+        let paused = *self.history_paused.lock().unwrap();
+        let paused_store = Arc::clone(&self.history_paused);
+
+        let history_toggle_item = StandardItem {
+            label: if paused {
+                "* History Paused".into()
+            } else {
+                "Pause History".into()
+            },
+            activate: Box::new(move |_: &mut Self| {
+                if let Ok(mut state) = paused_store.lock() {
+                    if *state {
+                        if let Err(e) = wall_shuff::hist_resume() {
+                            eprintln!("Error resuming history: {}", e);
+                            return;
+                        }
+                        *state = false;
+                    } else {
+                        if let Err(e) = wall_shuff::hist_pause() {
+                            eprintln!("Error pausing history: {}", e);
+                            return;
+                        }
+                        *state = true;
+                    }
+                }
+            }),
+            ..Default::default()
+        };
+
         let make_interval_item = |label: &'static str, target: RotationInterval| {
             let selected = current == target;
             let interval_store = Arc::clone(&selected_interval);
 
             StandardItem {
                 label: if selected {
-                    format!("✓ {}", label)
+                    format!("* {}", label)
                 } else {
-                    format!("   {}", label)
+                    format!("  {}", label)
                 },
                 activate: Box::new(move |_| {
                     if let Ok(mut lock) = interval_store.lock() {
@@ -97,11 +127,13 @@ impl ksni::Tray for WallShuffTray {
             }
             .into(),
             MenuItem::Separator,
+            history_toggle_item.into(),
+            MenuItem::Separator,
             SubMenu {
                 label: "Rotation Frequency".into(),
                 submenu: vec![
-                    make_interval_item("Every Hour", RotationInterval::Hourly).into(),
                     make_interval_item("Daily (00:00:00)", RotationInterval::Daily).into(),
+                    make_interval_item("Hourly", RotationInterval::Hourly).into(),
                     make_interval_item("Weekly", RotationInterval::Weekly).into(),
                     MenuItem::Separator,
                 ],
@@ -123,9 +155,11 @@ impl ksni::Tray for WallShuffTray {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let current_interval = Arc::new(Mutex::new(RotationInterval::Daily));
+    let history_paused = Arc::new(Mutex::new(false));
 
     let tray = WallShuffTray {
         selected_interval: Arc::clone(&current_interval),
+        history_paused: Arc::clone(&history_paused),
     };
 
     let service = ksni::TrayService::new(tray);
