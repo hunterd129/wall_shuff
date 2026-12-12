@@ -11,7 +11,7 @@ The primary issue with how most operating systems, desktop
 environments, and window managers natively handle wallpaper
 shuffling is that they either require you to organize your wallpapers
 into a single lump sum, or force you to manually choose which
-specific directory it will pick from.
+specific directory it will pick from each time you want a different 'flavour'.
 
 The purpose of this software is to randomly choose a genre
 category, then select an image from within that category while
@@ -37,21 +37,32 @@ smart enough to make this on my own, nor would I claim to be.
 
 ### Linux Paths (XDG Base Directory Specification)
 
-- **Configuration File:** `$XDG_CONFIG_HOME/wall_shuff/config.toml`
-- **History Log:** `$XDG_STATE_HOME/wall_shuff/history.toml`
+- **Configuration File** - `$XDG_CONFIG_HOME/wall_shuff/config.toml`
+- **History Log** - `$XDG_STATE_HOME/wall_shuff/history.toml`
+- **Default Configuration** - `/usr/local/share/wall_shuff/default.toml`
 
 ### First-Run Wayland Daemon Setup
 
-On first run (when `config.toml` does not yet been written), you can pass
-`--wc-daemon`with a supported daemon so initial config generation
-sets it immediately on Wayland compositors:
+On first run, run this command:
+
+``` bash
+wall_shuff [-c/--config] gen [-w/--wc-daemon] <supported_wallpaper_daemon>
+```
+
+This will generate a configuration file and define `wc_daemon` ahead of time.
+
+Supported values for --wc-daemon include `dux-shell`, `noctalia`, `Swaybg`, `awww`,
+or `N/A` (if using a full DE. i.e. GNOME). If `config.toml` already exists,
+edit it directly to change `wc_daemon` or `walls_dir`.
+
+In the case of users using a supported DE specifically (GNOME or KDE), running
+this command is not needed and instead you can either leave it as default, or run:
 
 ```bash
-wall_shuff --wc-daemon "noctalia"
+wall_shuff [-c/--config] gen
 ```
-Supported values include `dux-shell`, `noctalia`, `Swaybg`, `awww`, or `N/A`
-(if using a full DE. i.e. GNOME). If `config.toml` already exists, edit it directly
-to change `wc_daemon` or `walls_dir`.
+
+if you wish to have some dirs chosen more under the `[weights]` section.
 
 ## Automation & Setup
 
@@ -83,7 +94,8 @@ git switch windows-freeze
 make build
 ```
 
-2. Install binaries to `/usr/local/bin` and daemon service to `~/.config/systemd/user/`
+2. Install binaries to `/usr/local/bin`, `default.toml` to `/usr/local/share/wall_shuff`,
+and the daemon to `~/.config/systemd/user`
 
 ```bash
 sudo make install
@@ -97,8 +109,8 @@ make service
 
 4. by default, the wallpaper will change once per day at midnight
 (or when PC is woken up assuming it was suspended at the time).
-Options for hourly, weekly, or manual are available through `wall_shuffd`'s
-sys-tray icon under `rotation frequency`.
+Options for hourly, weekly, or manual are also available through `wall_shuffd`'s
+sys-tray icon under **rotation frequency**.
 
 ### Dependencies
 
@@ -108,6 +120,6 @@ sys-tray icon under `rotation frequency`.
 
 ### Note
 
-Defaults to looking for Wallpaper child dirs under `~/Pictures/Wallpapers/`.
-set `walls_dir` in config.toml (supporting `~/` path truncation)
+Defaults to looking for Wallpaper child dirs under `~/Pictures/Wallpapers`.
+Set `walls_dir` in config.toml (supporting `~` path truncation)
 to use a different directory.
