@@ -17,31 +17,21 @@ enum HistAction {
 
 fn print_help() {
     println!(
-        "{} — Linux wallpaper shuffler\n\n\
-         Usage:\n\
+        "Usage:\n\
             {} [OPTIONS]\n\n\
          Options:\n\
-            {} <name>                  Set Wayland daemon on initial config creation\n\
-                                           (also supports {} and {})\n\
-            {} <subcommand>            Manage configuration ({}, {}, {})\n\
-            {} <subcommand>            Manage history & pause state ({}, {}, {}, {})\n\
-            {}                         Show this help message,
-            {} <subcommand>            Generate configuration",
+            {} <name>               Set wc_daemon on initial config creation\n\
+            {} <sub-cmd>            Manage configuration ({})\n\
+            {} <sub-cmd>            Manage history & pause state ({})\n\
+            {} <sub-cmd>            Generate configuration
+            {}                      Show this help message",
         green("wall_shuff"),
-        green("wall_shuff"),
-        green("-w, --wayland-daemon"),
-        green("--wc-daemon <name>"),
-        green("--wc-daemon=<name>"),
+        green("-w, --wc-daemon"),
         green("-c, --config"),
-        green("update"),
-        green("show"),
-        green("edit"),
-        green("gen"),
+        green("update, show, edit"),
         green("-H, --history"),
-        green("show"),
-        green("current"),
-        green("pause"),
-        green("resume"),
+        green("show, current, pause, resume"),
+        green("gen"),
         green("-h, --help"),
     );
 }
@@ -56,29 +46,24 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         if arg == "-h" || arg == "--help" {
             print_help();
             return Ok(());
-        } else if arg == "-w" || arg == "--wayland-daemon" || arg == "--wc-daemon" {
+        } else if arg == "-w" || arg == "--wc-daemon" {
             let val = args.next().ok_or_else(|| {
                 format_error(
                     &format!("{} requires a daemon name", green(&arg)),
                     &format!(
-                        "Pass a daemon name like {} or {}.",
-                        green("wall_shuff -w swaybg"),
-                        green("wall_shuff --wayland-daemon awww")
+                        "Pass a wc_daemon name like {} or {}.",
+                        green("wall_shuff -w awww"),
+                        green("wall_shuff --wc-daemon dux-shell")
                     ),
                 )
             })?;
             wc_daemon = Some(wall_shuff::config::normalize_wc_daemon(&val)?);
-        } else if let Some(val) = arg
-            .strip_prefix("--wayland-daemon=")
-            .or_else(|| arg.strip_prefix("--wc-daemon="))
-        {
-            wc_daemon = Some(wall_shuff::config::normalize_wc_daemon(val)?);
         } else if arg == "-c" || arg == "--config" {
             let subcmd = args.next().ok_or_else(|| {
                 format_error(
-                    &format!("{} requires a subcommand", green(&arg)),
+                    &format!("{} requires a sub-cmd", green(&arg)),
                     &format!(
-                        "Available subcommands:\n   {}\n   {}\n   {}\n  {}",
+                        "Available sub-cmds:\n   {}\n   {}\n   {}\n  {}",
                         green("update"),
                         green("show"),
                         green("edit"),
@@ -94,9 +79,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 "gen" => config_action = Some(ConfigAction::Gen),
                 _ => {
                     return Err(format_error(
-                        &format!("Unknown {} subcommand '{}'", green(&arg), green(&subcmd)),
+                        &format!("Unknown {} sub-cmd: '{}'", green(&arg), green(&subcmd)),
                         &format!(
-                            "Supported subcommands:\n   {}\n   {}\n   {}\n  {}",
+                            "Supported sub-cmds:\n   {}\n   {}\n   {}\n  {}",
                             green("update"),
                             green("show"),
                             green("edit"),
@@ -109,9 +94,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         } else if arg == "-H" || arg == "--history" {
             let subcmd = args.next().ok_or_else(|| {
                 format_error(
-                    &format!("{} requires a subcommand", green(&arg)),
+                    &format!("{} requires a sub-cmd", green(&arg)),
                     &format!(
-                        "Available subcommands:\n   {}\n   {}\n   {}\n   {}",
+                        "Available sub-cmds:\n   {}\n   {}\n   {}\n   {}",
                         green("show"),
                         green("current"),
                         green("pause"),
@@ -127,9 +112,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 "resume" => hist_action = Some(HistAction::Resume),
                 _ => {
                     return Err(format_error(
-                        &format!("Unknown {} subcommand '{}'", green(&arg), green(&subcmd)),
+                        &format!("Unknown {} sub-cmd: '{}'", green(&arg), green(&subcmd)),
                         &format!(
-                            "Supported subcommands:\n   {}\n   {}\n   {}\n   {}",
+                            "Supported sub-cmds:\n   {}\n   {}\n   {}\n   {}",
                             green("show"),
                             green("current"),
                             green("pause"),
@@ -141,10 +126,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
         } else {
             return Err(format_error(
-                &format!("Unknown argument '{}'", green(&arg)),
+                &format!("Unknown arg '{}'", green(&arg)),
                 &format!(
-                    "Supported options:\n   {}\n   {}\n   {}\n   {}",
-                    green("-w, --wayland-daemon <name>"),
+                    "Supported args:\n   {}\n   {}\n   {}\n   {}",
+                    green("-w, --wc-daemon <name>"),
                     green("-c, --config update|show|edit|gen"),
                     green("-H, --history show|current|pause|resume"),
                     green("-h, --help")
