@@ -114,14 +114,20 @@ pub fn hist_pause() -> Result<(), Box<dyn std::error::Error>> {
 
 pub fn hist_resume() -> Result<(), Box<dyn std::error::Error>> {
     let hist_path = hist_file_path();
+    let mut history = hist_load(&hist_path);
+
+    if !history.paused {
+        println!("{}: history is already active.", config::note_tag(),);
+        return Ok(());
+    }
+
     if let Some(parent) = hist_path.parent() {
         fs::create_dir_all(parent)?;
     }
 
-    let mut history = hist_load(&hist_path);
     history.paused = false;
     fs::write(&hist_path, toml::to_string_pretty(&history)?)?;
-    println!("history resuming now...");
+    println!("History is no longer paused.");
     Ok(())
 }
 
