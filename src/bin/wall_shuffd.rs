@@ -96,6 +96,52 @@ impl ksni::Tray for WallShuffTray {
             ..Default::default()
         };
 
+        let config_submenu = SubMenu {
+            label: "Configuration".into(),
+            submenu: vec![
+                StandardItem {
+                    label: "Generate Config".into(),
+                    activate: Box::new(|_: &mut Self| {
+                        let home_dir = dirs::home_dir().unwrap();
+                        let config_path = home_dir
+                            .join(".config")
+                            .join("wall_shuff")
+                            .join("config.toml");
+                        if let Err(e) = wall_shuff::config::config_create(
+                            &config_path,
+                            wall_shuff::get_wall_dirs_list,
+                            &home_dir,
+                            None,
+                        ) {
+                            eprintln!("Error generating config: {}", e);
+                        }
+                    }),
+                    ..Default::default()
+                }
+                .into(),
+                StandardItem {
+                    label: "Update Config".into(),
+                    activate: Box::new(|_: &mut Self| {
+                        let home_dir = dirs::home_dir().unwrap();
+                        let config_path = home_dir
+                            .join(".config")
+                            .join("wall_shuff")
+                            .join("config.toml");
+                        if let Err(e) = wall_shuff::config::config_update(
+                            &config_path,
+                            wall_shuff::get_wall_dirs_list,
+                            &home_dir,
+                        ) {
+                            eprintln!("Error updating config: {}", e);
+                        }
+                    }),
+                    ..Default::default()
+                }
+                .into(),
+            ],
+            ..Default::default()
+        };
+
         let make_interval_item = |label: &'static str, target: RotationInterval| {
             let selected = current == target;
             let interval_store = Arc::clone(&selected_interval);
@@ -128,6 +174,8 @@ impl ksni::Tray for WallShuffTray {
             .into(),
             MenuItem::Separator,
             history_toggle_item.into(),
+            MenuItem::Separator,
+            config_submenu.into(),
             MenuItem::Separator,
             SubMenu {
                 label: "Rotation Frequency".into(),
