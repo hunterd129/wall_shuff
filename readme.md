@@ -116,7 +116,7 @@ sys-tray icon under **rotation frequency**.
 
 #### Requires:
 
-* Rust (`cargo` and `rustc`, or `nix-shell` on NixOS)
+* Rust (`cargo` and `rustc`)
 
 ### Note
 
