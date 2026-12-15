@@ -26,7 +26,7 @@ fn send_success_notification(path: &Path) {
         .summary("Wallpaper Updated")
         .body(&body_string)
         .appname("Wall Shuff")
-        .icon("media-playlist-shuffle")
+        .icon("/usr/local/share/icons/wall_shuff/wall_shuff-shuffle.svg")
         .image_path(image_path)
         .timeout(5000)
         .show();
@@ -37,7 +37,7 @@ fn send_error_notification(err_msg: &str) {
         .summary("Wall Shuff: Error")
         .body(err_msg)
         .appname("Wall Shuff")
-        .icon("dialog-error")
+        .icon("/usr/local/share/icons/wall_shuff/wall_shuff-error.svg")
         .timeout(5000)
         .show();
 }

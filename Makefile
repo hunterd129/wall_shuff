@@ -15,6 +15,8 @@ install: build
 	@install -Dm 644 resources/default.toml "$(BIN_DIR)/share/wall_shuff/default.toml"
 	@install -Dm 755 target/release/wall_shuffd "$(BIN_DIR)/bin/wall_shuffd"
 	@install -Dm 644 "resources/$(SERVICE_NAME)" "$(SERVICE_DIR)/$(SERVICE_NAME)"
+	@install -Dm 644 "resources/icons/wall_shuff-error.svg" "$(BIN_DIR)/share/icons/wall_shuff/wall_shuff-error.svg"
+	@install -Dm 644 "resources/icons/wall_shuff-shuffle.svg" "$(BIN_DIR)/share/icons/wall_shuff/wall_shuff-shuffle.svg"
 
 service:
 	@systemctl --user daemon-reload

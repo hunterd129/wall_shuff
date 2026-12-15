@@ -54,7 +54,7 @@ impl ksni::Tray for WallShuffTray {
     }
 
     fn icon_name(&self) -> String {
-        "media-playlist-shuffle".into()
+        "/usr/local/share/icons/wall_shuff/wall_shuff-shuffle.svg".into()
     }
 
     fn title(&self) -> String {
