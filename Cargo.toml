@@ -1,6 +1,6 @@
 [package]
 name = "wall_shuff"
-version = "1.8.4"
+version = "1.8.5"
 edition = "2021"
 
 [dependencies]
@@ -18,3 +18,13 @@ opt-level = 3
 strip = true
 lto = true
 codegen-units = 1
+
+[profile.dev]
+opt-level = 0
+debug = 1
+lto = false
+incremental = true
+codegen-units = 256
+
+[profile.dev.package."*"]
+opt-level = 1
