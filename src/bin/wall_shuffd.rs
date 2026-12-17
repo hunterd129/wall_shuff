@@ -8,7 +8,19 @@ enum RotationInterval {
     Weekly,
 }
 
-fn get_next_trigger_time(interval: &RotationInterval) -> chrono::DateTime<chrono::Local> {
+fn notify_err(summary: &str, err: &dyn std::fmt::Display) {
+    let body = err.to_string();
+    eprintln!("{}: {}", summary, body);
+    let _ = notify_rust::Notification::new()
+        .summary(summary)
+        .body(&body)
+        .appname("wall_shuff")
+        .icon("/usr/local/share/icons/wall_shuff/wall_shuff-error.svg")
+        .timeout(5000)
+        .show();
+}
+
+fn trigger_time_get_next(interval: &RotationInterval) -> chrono::DateTime<chrono::Local> {
     use chrono::{Duration as ChronoDuration, Local, LocalResult, Timelike};
 
     let now = Local::now();
@@ -41,7 +53,7 @@ fn get_next_trigger_time(interval: &RotationInterval) -> chrono::DateTime<chrono
 
 struct WallShuffTray {
     selected_interval: Arc<Mutex<RotationInterval>>,
-    history_paused: Arc<Mutex<bool>>,
+    hist_paused: Arc<Mutex<bool>>,
 }
 
 impl ksni::Tray for WallShuffTray {
@@ -67,26 +79,26 @@ impl ksni::Tray for WallShuffTray {
         let current = self.selected_interval.lock().unwrap().clone();
         let selected_interval = Arc::clone(&self.selected_interval);
 
-        let paused = *self.history_paused.lock().unwrap();
-        let paused_store = Arc::clone(&self.history_paused);
+        let paused = *self.hist_paused.lock().unwrap();
+        let paused_store = Arc::clone(&self.hist_paused);
 
-        let history_toggle_item = StandardItem {
+        let hist_toggle_item = StandardItem {
             label: if paused {
-                "* History Paused".into()
+                "* hist Paused".into()
             } else {
-                "Pause History".into()
+                "Pause hist".into()
             },
             activate: Box::new(move |_: &mut Self| {
                 if let Ok(mut state) = paused_store.lock() {
                     if *state {
                         if let Err(e) = wall_shuff::hist_resume() {
-                            eprintln!("Error resuming history: {}", e);
+                            notify_err("Wall Shuff: hist Error", &e);
                             return;
                         }
                         *state = false;
                     } else {
                         if let Err(e) = wall_shuff::hist_pause() {
-                            eprintln!("Error pausing history: {}", e);
+                            notify_err("Wall Shuff: hist Error", &e);
                             return;
                         }
                         *state = true;
@@ -113,7 +125,7 @@ impl ksni::Tray for WallShuffTray {
                             &home_dir,
                             None,
                         ) {
-                            eprintln!("Error generating config: {}", e);
+                            notify_err("Wall Shuff: Config Error", &e);
                         }
                     }),
                     ..Default::default()
@@ -132,7 +144,7 @@ impl ksni::Tray for WallShuffTray {
                             wall_shuff::get_wall_dirs_list,
                             &home_dir,
                         ) {
-                            eprintln!("Error updating config: {}", e);
+                            notify_err("Wall Shuff: Config Error", &e);
                         }
                     }),
                     ..Default::default()
@@ -166,14 +178,14 @@ impl ksni::Tray for WallShuffTray {
                 label: "Shuffle Now".into(),
                 activate: Box::new(|_| {
                     if let Err(e) = wall_shuff::run_shuffle() {
-                        eprintln!("Error shuffling: {}", e);
+                        notify_err("Wall Shuff: Shuffle Error", &e);
                     }
                 }),
                 ..Default::default()
             }
             .into(),
             MenuItem::Separator,
-            history_toggle_item.into(),
+            hist_toggle_item.into(),
             MenuItem::Separator,
             config_submenu.into(),
             MenuItem::Separator,
@@ -203,11 +215,11 @@ impl ksni::Tray for WallShuffTray {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let current_interval = Arc::new(Mutex::new(RotationInterval::Daily));
-    let history_paused = Arc::new(Mutex::new(false));
+    let hist_paused = Arc::new(Mutex::new(false));
 
     let tray = WallShuffTray {
         selected_interval: Arc::clone(&current_interval),
-        history_paused: Arc::clone(&history_paused),
+        hist_paused: Arc::clone(&hist_paused),
     };
 
     let service = ksni::TrayService::new(tray);
@@ -215,24 +227,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     service.spawn();
 
     let mut last_interval = current_interval.lock().unwrap().clone();
-    let mut next_trigger_time = get_next_trigger_time(&last_interval);
+    let mut trigger_time_next = trigger_time_get_next(&last_interval);
 
     loop {
         std::thread::sleep(Duration::from_secs(1));
 
-        let active_preset = current_interval.lock().unwrap().clone();
+        let preset_active = current_interval.lock().unwrap().clone();
 
-        if active_preset != last_interval {
-            last_interval = active_preset.clone();
-            next_trigger_time = get_next_trigger_time(&active_preset);
-            println!("Interval changed to {:?}", active_preset);
+        if preset_active != last_interval {
+            last_interval = preset_active.clone();
+            trigger_time_next = trigger_time_get_next(&preset_active);
+            println!("Interval changed to {:?}", preset_active);
         }
 
-        if chrono::Local::now() >= next_trigger_time {
-            next_trigger_time = get_next_trigger_time(&active_preset);
+        if chrono::Local::now() >= trigger_time_next {
+            trigger_time_next = trigger_time_get_next(&preset_active);
 
             if let Err(e) = wall_shuff::run_shuffle() {
-                eprintln!("Error during scheduled shuffle: {}", e);
+                notify_err("Wall Shuff: Shuffle Error", &e);
             }
         }
     }
