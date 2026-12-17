@@ -324,7 +324,7 @@ pub fn run_shuff_with_daemon(wc_daemon: Option<&str>) -> Result<(), Box<dyn std:
         fs::write(&hist_path, toml::to_string_pretty(&history)?)?;
     }
 
-    backends::set_wallpaper(&wall, &app_config)?;
+    backends::wall_set(&wall, &app_config)?;
 
     Ok(())
 }

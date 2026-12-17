@@ -8,13 +8,38 @@ enum RotationInterval {
     Weekly,
 }
 
+fn strip_ansi(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut chars = input.chars().peekable();
+
+    while let Some(c) = chars.next() {
+        if c == '\x1b' && chars.peek() == Some(&'[') {
+            chars.next(); // consume '['
+            while let Some(&next) = chars.peek() {
+                chars.next();
+                if next.is_ascii_alphabetic() {
+                    break;
+                }
+            }
+        } else {
+            out.push(c);
+        }
+    }
+
+    out
+}
+
 fn notify_err(summary: &str, err: &dyn std::fmt::Display) {
-    let body = err.to_string();
-    eprintln!("{}: {}", summary, body);
+    let raw = err.to_string();
+    eprintln!("{raw}");
+
+    let plain = strip_ansi(&raw);
+    let notif_body = plain.lines().next().unwrap_or(plain.as_str()).trim();
+
     let _ = notify_rust::Notification::new()
         .summary(summary)
-        .body(&body)
-        .appname("wall_shuff")
+        .body(notif_body)
+        .appname("Wall Shuff")
         .icon("/usr/local/share/icons/wall_shuff/wall_shuff-error.svg")
         .timeout(5000)
         .show();
@@ -178,7 +203,7 @@ impl ksni::Tray for WallShuffTray {
                 label: "Shuffle Now".into(),
                 activate: Box::new(|_| {
                     if let Err(e) = wall_shuff::run_shuffle() {
-                        notify_err("Wall Shuff: Shuffle Error", &e);
+                        eprintln!("Error shuffling: {}", e);
                     }
                 }),
                 ..Default::default()
@@ -244,7 +269,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             trigger_time_next = trigger_time_get_next(&preset_active);
 
             if let Err(e) = wall_shuff::run_shuffle() {
-                notify_err("Wall Shuff: Shuffle Error", &e);
+                eprintln!("Error during scheduled shuffle: {}", e);
             }
         }
     }

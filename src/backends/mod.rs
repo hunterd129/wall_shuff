@@ -6,7 +6,7 @@ pub mod gnome;
 pub mod kde;
 pub mod wc_daemon;
 
-fn send_success_notification(path: &Path) {
+fn notif_success(path: &Path) {
     let absol_path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let image_path = absol_path.to_str().unwrap_or_default();
 
@@ -32,7 +32,7 @@ fn send_success_notification(path: &Path) {
         .show();
 }
 
-fn send_error_notification(err_msg: &str) {
+fn notif_err(err_msg: &str) {
     let _ = Notification::new()
         .summary("Wall Shuff: Error")
         .body(err_msg)
@@ -42,7 +42,7 @@ fn send_error_notification(err_msg: &str) {
         .show();
 }
 
-pub fn set_wallpaper(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std::error::Error>> {
+pub fn wall_set(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std::error::Error>> {
     let desktop_env = std::env::var("XDG_CURRENT_DESKTOP")
         .unwrap_or_else(|_| "unknown".to_string())
         .to_lowercase();
@@ -63,14 +63,17 @@ pub fn set_wallpaper(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std:
     };
 
     let result = match backend {
-        "kde" => kde::set_wallpaper(path),
-        "gnome" => gnome::set_wallpaper(path),
+        "kde" => kde::wall_set(path),
+        "gnome" => gnome::wall_set(path),
         "wc_daemon" if !config.wc_daemon.is_empty() && config.wc_daemon != "N/A" => {
-            wc_daemon::set_wallpaper(path, config)
+            wc_daemon::wall_set(path, config)
         }
         _ => {
             let msg = format!(
-                "Failed to route wallpaper change. Desktop: '{}', de_backend: '{}', wc_daemon: '{}'.",
+                "Failed to update wallpaper. Are you using a wayland compositor?
+                    - Desktop: '{}',
+                    - de_backend: '{}',
+                    - wc_daemon: '{}'.",
                 desktop_env, config.de_backend, config.wc_daemon
             );
             Err(msg.into())
@@ -79,11 +82,11 @@ pub fn set_wallpaper(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std:
 
     match result {
         Ok(_) => {
-            send_success_notification(path);
+            notif_success(path);
             Ok(())
         }
         Err(e) => {
-            send_error_notification(&e.to_string());
+            notif_err(&e.to_string());
             Err(e)
         }
     }

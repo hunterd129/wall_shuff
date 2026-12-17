@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::process::Command;
 
-pub fn set_wallpaper(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+pub fn wall_set(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let abs_path = std::fs::canonicalize(path)?;
     let image_path = abs_path.to_str().ok_or("Invalid path")?;
 

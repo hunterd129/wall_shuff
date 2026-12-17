@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::process::Command;
 
-fn build_plasma_script(image_path: &str) -> String {
+fn plasma_build_script(image_path: &str) -> String {
     format!(
         r#"
         var Desktops = desktops();
@@ -30,11 +30,11 @@ fn run_cmd_with_fallback(
     }
 }
 
-pub fn set_wallpaper(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+pub fn wall_set(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let abs_path = std::fs::canonicalize(path)?;
     let image_path = abs_path.to_str().ok_or("Invalid path")?;
 
-    let script = build_plasma_script(image_path);
+    let script = plasma_build_script(image_path);
     let qdbus_args = [
         "org.kde.plasmashell",
         "/PlasmaShell",
