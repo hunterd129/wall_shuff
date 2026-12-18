@@ -16,23 +16,23 @@ enum HistAction {
 }
 
 fn print_help() {
+    let usage_cmd = green("wall_shuff");
+    let opt_w = green(format!("{:<28}", "-w, --wc-daemon <name>"));
+    let opt_c = green(format!("{:<28}", "-c, --config <action>"));
+    let opt_help = green(format!("{:<28}", "-H, --history <action>"));
+    let opt_h = green(format!("{:<28}", "-h, --help"));
+
     println!(
-        "Usage:\n\
-            {} [OPTIONS]\n\n\
-         Options:\n\
-            {} <name>               Set wc_daemon on initial config creation\n\
-            {} <sub-cmd>            Manage configuration ({})\n\
-            {} <sub-cmd>            Manage history & pause state ({})\n\
-            {} <sub-cmd>            Generate configuration
-            {}                      Show this help message",
-        green("wall_shuff"),
-        green("-w, --wc-daemon"),
-        green("-c, --config"),
-        green("update, show, edit"),
-        green("-H, --history"),
-        green("show, current, pause, resume"),
-        green("gen"),
-        green("-h, --help"),
+        "\nUsage:\n  {usage_cmd} [OPTIONS]\n\n\
+         Options:\n  \
+           {opt_w}Set wc_daemon on initial config creation\n  \
+           {opt_c}Manage config (update, show, edit, gen)\n  \
+           {opt_help}Manage history (show, current, pause, resume)\n  \
+           {opt_h}Show this help message\n\n\
+         Examples:\n  \
+           {usage_cmd} -w awww -c gen\n  \
+           {usage_cmd} -c update\n  \
+           {usage_cmd} -H current"
     );
 }
 

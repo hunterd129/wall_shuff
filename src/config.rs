@@ -33,6 +33,7 @@ pub fn expand_path(raw_path: &str, home_dir: &Path) -> PathBuf {
     }
 }
 
+/* Colors */
 const BOLD_RED: &str = "\x1b[1;31m";
 const YELLOW: &str = "\x1b[33m";
 const BOLD_BLUE: &str = "\x1b[1;34m";
@@ -49,7 +50,7 @@ pub fn config_load_default(home_dir: &Path) -> Result<AppConfig, Box<dyn std::er
         .into_owned();
     Ok(config)
 }
-
+/* message templates */
 pub fn err_tag() -> String {
     format!("{BOLD_RED}ERROR{RESET}")
 }
@@ -165,7 +166,7 @@ pub fn config_show(config_path: &Path) -> Result<(), Box<dyn std::error::Error>>
     }
 
     let content = fs::read_to_string(config_path)?;
-    print!("{content}");
+    print!("\n{content}");
     Ok(())
 }
 
@@ -187,10 +188,10 @@ pub fn config_edit(config_path: &Path) -> Result<(), Box<dyn std::error::Error>>
         .filter(|v| !v.is_empty())
         .ok_or_else(|| {
             format_error(
-                &format!("{} environment variable is not set", green("EDITOR")),
+                &format!("{} environment variable is not set", green("$EDITOR")),
                 &format!(
                     "Set {} (for example, {} or {}) before running {}.",
-                    green("EDITOR"),
+                    green("$EDITOR"),
                     green("export EDITOR=nvim"),
                     green("export EDITOR=nano"),
                     green("wall_shuff --config edit")

@@ -61,7 +61,7 @@ pub fn hist_show() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let content = fs::read_to_string(&hist_path)?;
-    print!("{content}");
+    print!("\n{content}");
     Ok(())
 }
 
@@ -82,7 +82,7 @@ pub fn hist_current() -> Result<(), Box<dyn std::error::Error>> {
 
     let (dir_name, img_name) = wall_name_parts(current_path);
     println!(
-        "---Directory---\n{}\n\n---Image---\n{}",
+        "\n    ---Directory---\n    {}\n\n    ---Image---\n    {}",
         green(dir_name),
         green(img_name)
     );
@@ -127,7 +127,7 @@ pub fn hist_resume() -> Result<(), Box<dyn std::error::Error>> {
 
     history.paused = false;
     fs::write(&hist_path, toml::to_string_pretty(&history)?)?;
-    println!("History is no longer paused.");
+    println!("Resuming history...");
     Ok(())
 }
 
