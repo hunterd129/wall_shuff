@@ -47,6 +47,8 @@ fn hist_load(hist_path: &Path) -> History {
         .unwrap_or_default()
 }
 
+/* Print history to console. Useful for checking the last n images used, */
+/* or if history is paused */
 pub fn hist_show() -> Result<(), Box<dyn std::error::Error>> {
     let hist_path = hist_file_path();
     if !hist_path.exists() {
@@ -65,6 +67,7 @@ pub fn hist_show() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/* Shows the current wallpaper name & the dir it is from */
 pub fn hist_current() -> Result<(), Box<dyn std::error::Error>> {
     let history_path = hist_file_path();
     let history = hist_load(&history_path);
@@ -131,6 +134,8 @@ pub fn hist_resume() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/* Generates a config.toml in $XDG_CONFIG_HOME/wall_shuff/config.toml. */
+/* Weights for each dir inside the walls_dir are discovered and added for you */
 pub fn config_gen(wc_daemon: Option<&str>) -> Result<(), Box<dyn std::error::Error>> {
     let home_dir = dirs::home_dir().unwrap();
 

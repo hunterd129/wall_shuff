@@ -40,6 +40,8 @@ const BOLD_BLUE: &str = "\x1b[1;34m";
 const GREEN: &str = "\x1b[32m";
 const RESET: &str = "\x1b[0m";
 
+/* Loads default config, resolving the constant writes to config.toml */
+/* and providing a basic configuration for every user */
 pub const CONFIG_DEFAULT: &str = "/usr/local/share/wall_shuff/default.toml";
 
 pub fn config_load_default(home_dir: &Path) -> Result<AppConfig, Box<dyn std::error::Error>> {
@@ -50,7 +52,7 @@ pub fn config_load_default(home_dir: &Path) -> Result<AppConfig, Box<dyn std::er
         .into_owned();
     Ok(config)
 }
-/* message templates */
+/* Message templates */
 pub fn err_tag() -> String {
     format!("{BOLD_RED}ERROR{RESET}")
 }
@@ -150,6 +152,7 @@ pub fn config_update(
     Ok(())
 }
 
+/* Print config.toml to console for quickly checking */
 pub fn config_show(config_path: &Path) -> Result<(), Box<dyn std::error::Error>> {
     if !config_path.exists() {
         return Err(format_error(
