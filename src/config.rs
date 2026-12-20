@@ -81,7 +81,7 @@ pub fn normalize_wc_daemon(raw: &str) -> Result<String, Box<dyn std::error::Erro
         "wpaperd" => Ok("wpaperd".to_string()),
         _ => Err(format_error(
             &format!("Unsupported wc_daemon '{}'", green(raw)),
-            "Supported choices:\n   dux-shell,\n   noctalia,\n   awww",
+            "Supported choices:\n   dux-shell,\n   noctalia,\n   awww,\n wpaperd",
         )
         .into()),
     }
@@ -252,7 +252,7 @@ fn format_config_toml(config: &AppConfig) -> String {
          # Root directory containing wallpaper sub-directories.\n\
          # Supports \"~\" path expansion.\n\
          walls_dir = \"{}\"\n\n\
-         # Desktop backend setting. Choices: \"auto\", \"gnome\", \"kde\", \"cinnamon\", \"budgie\" \"N/A\"\n\
+         # Desktop backend setting. Choices: \"auto\", \"gnome\", \"kde\", \"cinnamon\", \"budgie\"\n\
          # \"auto\" resolves dynamically using \"$XDG_CURRENT_DESKTOP\".\n\
          # Set to \"auto\" by default.\n\
          de_backend = \"{}\"\n\n\
