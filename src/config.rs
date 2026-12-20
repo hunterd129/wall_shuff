@@ -78,6 +78,7 @@ pub fn normalize_wc_daemon(raw: &str) -> Result<String, Box<dyn std::error::Erro
         "dux-shell" => Ok("dux-shell".to_string()),
         "noctalia" => Ok("noctalia".to_string()),
         "awww" => Ok("awww".to_string()),
+        "wpaperd" => Ok("wpaperd".to_string()),
         _ => Err(format_error(
             &format!("Unsupported wc_daemon '{}'", green(raw)),
             "Supported choices:\n   dux-shell,\n   noctalia,\n   awww",
@@ -256,7 +257,7 @@ fn format_config_toml(config: &AppConfig) -> String {
          # Set to \"auto\" by default.\n\
          de_backend = \"{}\"\n\n\
          # Wallpaper Daemon for wayland compositors. Used if de_backend resolves to a WC.\n\
-         # Supported choices: \"dux-shell\", \"noctalia\", \"awww\", \"N/A\"\n\
+         # Supported choices: \"dux-shell\", \"noctalia\", \"awww\", \"wpaperd\" \"N/A\"\n\
          wc_daemon = \"{}\"\n\n\
          history_limit = {}\n\n\
          [weights]\n\

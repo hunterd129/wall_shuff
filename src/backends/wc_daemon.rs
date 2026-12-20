@@ -45,6 +45,17 @@ pub fn wall_set(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std::erro
             }
         }
 
+        "wpaperd" => {
+            let output = Command::new("wpaperctl")
+                .args(["set", image_path])
+                .output()?;
+
+            if !output.status.success() {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                return Err(format!("wpaperd error: {}", stderr).into());
+            }
+        }
+
         _ => {
             return Err(
                 format!("Unrecognized or unconfigured WC Daemon: '{}'", daemon_name).into(),
