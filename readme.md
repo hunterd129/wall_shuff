@@ -40,6 +40,14 @@ smart enough to make this on my own, nor would I claim to be.
 > In most cases, `wall_shuff` should behave exactly the same on other compositors
 > using any one of the supported wc_daemons.
 
+>[!NOTE]
+> Wpaperd does not support `.jxl` image formats, leading to a panic.
+>
+> If you have any `.jxl` images, it is suggested you either convert them with ImageMagick:
+```bash
+magick <image>.jxl <image>.[png, jpg]
+```
+> Or disable the dir which has them in config.toml by setting it to 0. 
 ## Configuration & History
 
 ### Linux Paths (XDG Base Directory Specification)
