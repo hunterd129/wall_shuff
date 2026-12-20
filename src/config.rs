@@ -249,10 +249,10 @@ fn format_config_toml(config: &AppConfig) -> String {
     format!(
         "# wall_shuff Configuration\n\n\
          # Root directory containing wallpaper sub-directories.\n\
-         # Supports leading \"~/\" expansion.\n\
+         # Supports \"~\" path expansion.\n\
          walls_dir = \"{}\"\n\n\
-         # Desktop backend setting. Choices: \"auto\", \"gnome\", \"kde\", \"N/A\"\n\
-         # \"auto\" resolves dynamically using $XDG_CURRENT_DESKTOP on Linux.\n\
+         # Desktop backend setting. Choices: \"auto\", \"gnome\", \"kde\", \"cinnamon\", \"budgie\" \"N/A\"\n\
+         # \"auto\" resolves dynamically using \"$XDG_CURRENT_DESKTOP\".\n\
          # Set to \"auto\" by default.\n\
          de_backend = \"{}\"\n\n\
          # Wallpaper Daemon for wayland compositors. Used if de_backend resolves to a WC.\n\

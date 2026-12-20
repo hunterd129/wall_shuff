@@ -2,6 +2,8 @@ use crate::config::AppConfig;
 use notify_rust::Notification;
 use std::path::Path;
 
+pub mod budgie;
+pub mod cinnamon;
 pub mod gnome;
 pub mod kde;
 pub mod wc_daemon;
@@ -53,18 +55,26 @@ pub fn wall_set(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std::erro
                 "kde"
             } else if desktop_env.contains("gnome") {
                 "gnome"
+            } else if desktop_env.contains("cinnamon") {
+                "cinnamon"
+            } else if desktop_env.contains("budgie") {
+                "budgie"
             } else {
                 "wc_daemon"
             }
         }
         "gnome" => "gnome",
         "kde" | "plasma" => "kde",
+        "cinnamon" => "cinnamon",
+        "budgie" => "budgie",
         _ => "wc_daemon",
     };
 
     let result = match backend {
         "kde" => kde::wall_set(path),
         "gnome" => gnome::wall_set(path),
+        "cinnamon" => cinnamon::wall_set(path),
+        "budgie" => budgie::wall_set(path),
         "wc_daemon" if !config.wc_daemon.is_empty() && config.wc_daemon != "N/A" => {
             wc_daemon::wall_set(path, config)
         }
