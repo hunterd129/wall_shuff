@@ -24,14 +24,21 @@ smart enough to make this on my own, nor would I claim to be.
 
 ## Supported Environments
 
-| Operating System / Desktop Environment | Command / Protocol Used         | Status    |
-| -------------------------------------- | ------------------------------- | --------- |
-| **Microsoft Windows**                  | Windows Desktop API             | Frozen    |
-| **GNOME Desktop**                      | gsettings                       | Supported |
-| **KDE Plasma 6**                       | qdbus6 / kwriteconfig6          | Supported |
-| **Niri**                               | dux-shell, Noctalia, awww | Supported |
-| **Hyprland**                           | dux-shell, Noctalia, awww | Supported |
-| **MangoWC**                            | dux-shell, Noctalia, awww | Supported |
+| Operating System / Desktop Environment | Command / Protocol Used                 | Status    |
+| -------------------------------------- | --------------------------------------- | --------- |
+| **Microsoft Windows**                  | Windows Desktop API                     | Frozen    |
+| **GNOME Desktop**                      | gsettings                               | Supported |
+| **KDE Plasma 6**                       | qdbus6 / kwriteconfig6                  | Supported |
+| **Cinnamon**                           | gsettings                               | Supported |
+| **Budgie**                             | gsettings                               | Supported |
+| **Niri** *(tested)*                    | dux-shell, Noctalia, awww, wpaperd      | Supported |
+| **Hyprland** *(tested)*                | dux-shell, Noctalia, awww, wpaperd      | Supported |
+| **MangoWC** *(tested)*                 | dux-shell, Noctalia, awww, wpaperd      | Supported |
+| **Other Wayland Compositors**          | dux-shell, Noctalia, awww, wpaperd      | Should work |
+
+> Niri, Hyprland, and MangoWC are the only compositors I have tested so far.
+> In most cases, `wall_shuff` should behave exactly the same on other compositors
+> using any one of the supported wc_daemons.
 
 ## Configuration & History
 
@@ -55,7 +62,7 @@ Supported values for `--wc-daemon` include `dux-shell`, `noctalia`, `awww`,
 or `N/A` (if using a full DE. I.E. GNOME). If `config.toml` already exists,
 edit it directly to change `wc_daemon` or `walls_dir`.
 
-In the case of users using a supported DE specifically (GNOME or KDE), running
+In the case of users using a supported DE specifically (GNOME, KDE Plasma, etc.), running
 this command is not needed and instead you can either leave it as default, or run:
 
 ```bash
