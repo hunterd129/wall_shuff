@@ -1,3 +1,4 @@
+use ksni::blocking::TrayMethods;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -247,9 +248,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         hist_paused: Arc::clone(&hist_paused),
     };
 
-    let service = ksni::TrayService::new(tray);
-    let _handle = service.handle();
-    service.spawn();
+    let _handle = tray.spawn()?;
 
     let mut last_interval = current_interval.lock().unwrap().clone();
     let mut trigger_time_next = trigger_time_get_next(&last_interval);

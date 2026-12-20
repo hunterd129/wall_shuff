@@ -2,8 +2,9 @@ pub mod backends;
 pub mod config;
 
 use config::{format_error, green};
-use rand::distributions::{Distribution, WeightedIndex};
-use rand::seq::SliceRandom;
+use rand::distr::weighted::WeightedIndex;
+use rand::distr::Distribution;
+use rand::seq::IndexedRandom;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -232,7 +233,7 @@ pub fn run_shuff_with_daemon(wc_daemon: Option<&str>) -> Result<(), Box<dyn std:
         fs::create_dir_all(&hist_root)?;
     }
 
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let fallback_weight = if app_config.weights.is_empty() {
         1.0
     } else {
