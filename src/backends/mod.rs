@@ -1,10 +1,9 @@
-use crate::config::AppConfig;
+use crate::config::{self, AppConfig};
 use notify_rust::Notification;
 use std::path::Path;
+use which::which;
 
-pub mod budgie;
-pub mod cinnamon;
-pub mod gnome;
+pub mod gsettings;
 pub mod kde;
 pub mod wc_daemon;
 
@@ -44,46 +43,85 @@ fn notif_err(err_msg: &str) {
         .show();
 }
 
+fn detected_wc_daemon_bin() -> Option<&'static str> {
+    ["awww", "wpaperd", "noctalia", "dux-shell"]
+        .into_iter()
+        .find(|bin| which(bin).is_ok())
+}
+
+fn is_supported_de(desktop_env: &str) -> bool {
+    desktop_env.contains("kde")
+        || desktop_env.contains("plasma")
+        || desktop_env.contains("gnome")
+        || desktop_env.contains("cinnamon")
+        || desktop_env.contains("budgie")
+}
+
 pub fn wall_set(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std::error::Error>> {
     let desktop_env = std::env::var("XDG_CURRENT_DESKTOP")
         .unwrap_or_else(|_| "unknown".to_string())
         .to_lowercase();
 
-    let backend = match config.de_backend.to_lowercase().as_str() {
+    let backend_override = config.de_backend.trim().to_lowercase();
+    let daemon = config.wc_daemon.trim().to_lowercase();
+
+    let has_gsettings = which("gsettings").is_ok();
+    let has_wc_daemon = !daemon.is_empty()
+        && daemon != "n/a"
+        && matches!(
+            daemon.as_str(),
+            "dux-shell" | "noctalia" | "awww" | "wpaperd"
+        );
+
+    let on_supported_de = is_supported_de(&desktop_env);
+    if backend_override == "auto" && on_supported_de {
+        if let Some(bin) = detected_wc_daemon_bin() {
+            eprintln!(
+                "{}: Detected wc_daemon '{}' in PATH while using desktop '{}'.\nDefaulting to de_backend.",
+                config::warn_tag(),
+                bin,
+                desktop_env
+            );
+        }
+    }
+
+    let backend = match backend_override.as_str() {
         "auto" => {
             if desktop_env.contains("kde") || desktop_env.contains("plasma") {
                 "kde"
-            } else if desktop_env.contains("gnome") {
-                "gnome"
-            } else if desktop_env.contains("cinnamon") {
-                "cinnamon"
-            } else if desktop_env.contains("budgie") {
-                "budgie"
+            } else if desktop_env.contains("gnome")
+                || desktop_env.contains("cinnamon")
+                || desktop_env.contains("budgie")
+            {
+                if has_gsettings {
+                    "gsettings"
+                } else {
+                    "wc_daemon"
+                }
+            } else if has_wc_daemon {
+                "wc_daemon"
+            } else if has_gsettings {
+                "gsettings"
             } else {
                 "wc_daemon"
             }
         }
-        "gnome" => "gnome",
         "kde" | "plasma" => "kde",
-        "cinnamon" => "cinnamon",
-        "budgie" => "budgie",
+        "wc_daemon" => "wc_daemon",
+        "gnome" | "cinnamon" | "budgie" | "gsettings" if has_gsettings => "gsettings",
         _ => "wc_daemon",
     };
 
     let result = match backend {
         "kde" => kde::wall_set(path),
-        "gnome" => gnome::wall_set(path),
-        "cinnamon" => cinnamon::wall_set(path),
-        "budgie" => budgie::wall_set(path),
-        "wc_daemon" if !config.wc_daemon.is_empty() && config.wc_daemon != "N/A" => {
-            wc_daemon::wall_set(path, config)
-        }
+        "gsettings" => gsettings::wall_set(path, &desktop_env, &backend_override),
+        "wc_daemon" if has_wc_daemon => wc_daemon::wall_set(path, config),
         _ => {
             let msg = format!(
                 "Failed to update wallpaper. Are you using a wayland compositor?
-                    - Desktop: '{}',
-                    - de_backend: '{}',
-                    - wc_daemon: '{}'.",
+                - Desktop: '{}',
+                - de_backend: '{}',
+                - wc_daemon: '{}'.",
                 desktop_env, config.de_backend, config.wc_daemon
             );
             Err(msg.into())
