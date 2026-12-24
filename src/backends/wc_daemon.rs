@@ -10,8 +10,10 @@ pub fn wall_set(path: &Path, config: &AppConfig) -> Result<(), Box<dyn std::erro
 
     match daemon_name {
         "noctalia" => {
-            /* NOTE: */
-            /* Fix for Noctalia not updating visible wallpaper after wake-from-suspend. */
+            /*
+            NOTE:
+            Fix for Noctalia not updating visible wallpaper after wake-from-suspend.
+            */
             std::thread::sleep(std::time::Duration::from_secs(3));
             let output = Command::new("noctalia")
                 .args(["msg", "wallpaper-set", image_path])

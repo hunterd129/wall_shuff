@@ -39,9 +39,10 @@ const YELLOW: &str = "\x1b[33m";
 const BOLD_BLUE: &str = "\x1b[1;34m";
 const GREEN: &str = "\x1b[32m";
 const RESET: &str = "\x1b[0m";
-
-/* Loads default config, resolving the constant writes to config.toml */
-/* and providing a basic configuration for every user */
+/*
+Loads default config, resolving the constant writes to config.toml
+and providing a basic configuration for every user
+*/
 pub const CONFIG_DEFAULT: &str = "/usr/local/share/wall_shuff/default.toml";
 
 pub fn config_load_default(home_dir: &Path) -> Result<AppConfig, Box<dyn std::error::Error>> {
