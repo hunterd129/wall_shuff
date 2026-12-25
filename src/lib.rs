@@ -32,7 +32,7 @@ pub fn wall_name_parts(path: &Path) -> (String, String) {
     (dir_name, img_name)
 }
 
-fn hist_file_path() -> PathBuf {
+pub fn hist_file_path() -> PathBuf {
     dirs::home_dir()
         .unwrap()
         .join(".local")
@@ -46,6 +46,34 @@ fn hist_load(hist_path: &Path) -> History {
         .ok()
         .and_then(|content| toml::from_str(&content).ok())
         .unwrap_or_default()
+}
+
+pub fn hist_toml_state() -> bool {
+    hist_load(&hist_file_path()).paused
+}
+
+fn hist_pid_path() -> Option<PathBuf> {
+    std::env::var_os("XDG_RUNTIME_DIR")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .map(|dir| dir.join("wall_shuffd.pid"))
+}
+
+fn hist_notify_daemon() {
+    let Some(pid_path) = hist_pid_path() else {
+        return;
+    };
+    let Ok(raw) = fs::read_to_string(pid_path) else {
+        return;
+    };
+    let Ok(pid) = raw.trim().parse::<i32>() else {
+        return;
+    };
+    if pid > 0 {
+        unsafe {
+            libc::kill(pid, libc::SIGUSR1);
+        }
+    }
 }
 
 /* Print history to console. Useful for checking the last n images used, */
@@ -70,16 +98,16 @@ pub fn hist_show() -> Result<(), Box<dyn std::error::Error>> {
 
 /* Shows the current wallpaper name & the dir it is from */
 pub fn hist_current() -> Result<(), Box<dyn std::error::Error>> {
-    let history_path = hist_file_path();
-    let history = hist_load(&history_path);
+    let hist_path = hist_file_path();
+    let hist = hist_load(&hist_path);
 
-    let current_path = history.recent.last().ok_or_else(|| {
+    let current_path = hist.recent.last().ok_or_else(|| {
         format_error(
             "No current wallpaper found in history",
             &format!(
                 "Run {} to set a wallpaper or check '{}'.",
                 green("wall_shuff"),
-                green(history_path.display())
+                green(hist_path.display())
             ),
         )
     })?;
@@ -95,14 +123,15 @@ pub fn hist_current() -> Result<(), Box<dyn std::error::Error>> {
 
 pub fn hist_pause() -> Result<(), Box<dyn std::error::Error>> {
     let hist_path = hist_file_path();
-    let mut history = hist_load(&hist_path);
+    let mut hist = hist_load(&hist_path);
 
-    if history.paused {
+    if hist.paused {
         println!(
             "{}: history is already paused. Run {} to resume.",
             config::note_tag(),
             green("wall_shuff -H resume")
         );
+        hist_notify_daemon();
         return Ok(());
     }
 
@@ -110,18 +139,20 @@ pub fn hist_pause() -> Result<(), Box<dyn std::error::Error>> {
         fs::create_dir_all(parent)?;
     }
 
-    history.paused = true;
-    fs::write(&hist_path, toml::to_string_pretty(&history)?)?;
+    hist.paused = true;
+    fs::write(&hist_path, toml::to_string_pretty(&hist)?)?;
+    hist_notify_daemon();
     println!("Pausing history...");
     Ok(())
 }
 
 pub fn hist_resume() -> Result<(), Box<dyn std::error::Error>> {
     let hist_path = hist_file_path();
-    let mut history = hist_load(&hist_path);
+    let mut hist = hist_load(&hist_path);
 
-    if !history.paused {
-        println!("{}: history is already active.", config::note_tag(),);
+    if !hist.paused {
+        println!("{}: history is already active.", config::note_tag());
+        hist_notify_daemon();
         return Ok(());
     }
 
@@ -129,8 +160,9 @@ pub fn hist_resume() -> Result<(), Box<dyn std::error::Error>> {
         fs::create_dir_all(parent)?;
     }
 
-    history.paused = false;
-    fs::write(&hist_path, toml::to_string_pretty(&history)?)?;
+    hist.paused = false;
+    fs::write(&hist_path, toml::to_string_pretty(&hist)?)?;
+    hist_notify_daemon();
     println!("Resuming history...");
     Ok(())
 }
@@ -305,29 +337,29 @@ pub fn run_shuff_with_daemon(wc_daemon: Option<&str>) -> Result<(), Box<dyn std:
         .into());
     }
 
-    let mut history = hist_load(&hist_path);
+    let mut hist = hist_load(&hist_path);
 
     let fresh_options: Vec<PathBuf> = entries
         .iter()
-        .filter(|p| !history.recent.contains(p))
+        .filter(|p| !hist.recent.contains(p))
         .cloned()
         .collect();
 
     let wall = if !fresh_options.is_empty() {
         fresh_options.choose(&mut rng).unwrap().clone()
     } else {
-        if !history.paused {
-            history.recent.clear();
+        if !hist.paused {
+            hist.recent.clear();
         }
         entries.choose(&mut rng).unwrap().clone()
     };
 
-    if !history.paused {
-        if history.recent.len() >= app_config.history_limit {
-            history.recent.remove(0);
+    if !hist.paused {
+        if hist.recent.len() >= app_config.history_limit {
+            hist.recent.remove(0);
         }
-        history.recent.push(wall.clone());
-        fs::write(&hist_path, toml::to_string_pretty(&history)?)?;
+        hist.recent.push(wall.clone());
+        fs::write(&hist_path, toml::to_string_pretty(&hist)?)?;
     }
 
     backends::wall_set(&wall, &app_config)?;

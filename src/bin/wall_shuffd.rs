@@ -1,4 +1,7 @@
 use ksni::blocking::TrayMethods;
+use std::fs;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -9,13 +12,56 @@ enum RotationInterval {
     Weekly,
 }
 
+static HIST_SIGNALED: AtomicBool = AtomicBool::new(false);
+
+extern "C" fn handle_sigusr1(_sig: libc::c_int) {
+    HIST_SIGNALED.store(true, Ordering::SeqCst);
+}
+
+fn install_hist_signal_handler() {
+    unsafe {
+        let mut sa: libc::sigaction = std::mem::zeroed();
+        sa.sa_sigaction = handle_sigusr1 as *const () as usize;
+        sa.sa_flags = libc::SA_RESTART;
+        libc::sigemptyset(&mut sa.sa_mask);
+        libc::sigaction(libc::SIGUSR1, &sa, std::ptr::null_mut());
+    }
+}
+
+fn pid_file_path() -> Option<PathBuf> {
+    std::env::var_os("XDG_RUNTIME_DIR")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .map(|dir| dir.join("wall_shuffd.pid"))
+}
+
+struct PidGuard(Option<PathBuf>);
+
+impl PidGuard {
+    fn acquire() -> Self {
+        let Some(path) = pid_file_path() else {
+            return Self(None);
+        };
+        let _ = fs::write(&path, format!("{}\n", std::process::id()));
+        Self(Some(path))
+    }
+}
+
+impl Drop for PidGuard {
+    fn drop(&mut self) {
+        if let Some(path) = &self.0 {
+            let _ = fs::remove_file(path);
+        }
+    }
+}
+
 fn strip_ansi(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let mut chars = input.chars().peekable();
 
     while let Some(c) = chars.next() {
         if c == '\x1b' && chars.peek() == Some(&'[') {
-            chars.next(); // consume '['
+            chars.next();
             while let Some(&next) = chars.peek() {
                 chars.next();
                 if next.is_ascii_alphabetic() {
@@ -44,36 +90,6 @@ fn notify_err(summary: &str, err: &dyn std::fmt::Display) {
         .icon("/usr/local/share/icons/wall_shuff/wall_shuff-error.svg")
         .timeout(5000)
         .show();
-}
-
-fn hist_path() -> Option<std::path::PathBuf> {
-    std::env::var_os("XDG_STATE_HOME")
-        .filter(|v| !v.is_empty())
-        .map(std::path::PathBuf::from)
-        .or_else(dirs::state_dir)
-        .map(|dir| dir.join("wall_shuff").join("history.toml"))
-}
-
-fn hist_toml_state() -> bool {
-    let Some(hist_path) = hist_path() else {
-        return false;
-    };
-    let Ok(contents) = std::fs::read_to_string(hist_path) else {
-        return false;
-    };
-    let Ok(doc) = contents.parse::<toml::Table>() else {
-        return false;
-    };
-
-    doc.get("paused")
-        .and_then(|v| v.as_bool())
-        .or_else(|| {
-            doc.get("history")
-                .and_then(|v| v.as_table())
-                .and_then(|t| t.get("paused"))
-                .and_then(|v| v.as_bool())
-        })
-        .unwrap_or(false)
 }
 
 fn trigger_time_get_next(interval: &RotationInterval) -> chrono::DateTime<chrono::Local> {
@@ -135,7 +151,7 @@ impl ksni::Tray for WallShuffTray {
         let current = self.selected_interval.lock().unwrap().clone();
         let selected_interval = Arc::clone(&self.selected_interval);
 
-        let paused = hist_toml_state();
+        let paused = wall_shuff::hist_toml_state();
         if let Ok(mut guard) = self.hist_paused.lock() {
             *guard = paused;
         }
@@ -148,18 +164,18 @@ impl ksni::Tray for WallShuffTray {
                 "Pause History".into()
             },
             activate: Box::new(move |_: &mut Self| {
-                if paused {
-                    if let Err(e) = wall_shuff::hist_resume() {
-                        notify_err("Wall Shuff: hist Error", &e);
-                        return;
-                    }
-                } else if let Err(e) = wall_shuff::hist_pause() {
+                let res = if paused {
+                    wall_shuff::hist_resume()
+                } else {
+                    wall_shuff::hist_pause()
+                };
+                if let Err(e) = res {
                     notify_err("Wall Shuff: hist Error", &e);
                     return;
                 }
 
                 if let Ok(mut state) = paused_store.lock() {
-                    *state = hist_toml_state();
+                    *state = wall_shuff::hist_toml_state();
                 }
             }),
             ..Default::default()
@@ -271,21 +287,32 @@ impl ksni::Tray for WallShuffTray {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    install_hist_signal_handler();
+    let _pid_guard = PidGuard::acquire();
+
     let current_interval = Arc::new(Mutex::new(RotationInterval::Daily));
-    let hist_paused = Arc::new(Mutex::new(hist_toml_state()));
+    let hist_paused = Arc::new(Mutex::new(wall_shuff::hist_toml_state()));
 
     let tray = WallShuffTray {
         selected_interval: Arc::clone(&current_interval),
         hist_paused: Arc::clone(&hist_paused),
     };
 
-    let _handle = tray.spawn()?;
+    let handle = tray.spawn()?;
 
     let mut last_interval = current_interval.lock().unwrap().clone();
     let mut trigger_time_next = trigger_time_get_next(&last_interval);
 
     loop {
         std::thread::sleep(Duration::from_secs(1));
+
+        if HIST_SIGNALED.swap(false, Ordering::SeqCst) {
+            let paused = wall_shuff::hist_toml_state();
+            if let Ok(mut guard) = hist_paused.lock() {
+                *guard = paused;
+            }
+            handle.update(|_| {});
+        }
 
         let preset_active = current_interval.lock().unwrap().clone();
 

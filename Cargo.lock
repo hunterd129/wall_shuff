@@ -994,11 +994,12 @@ dependencies = [
 
 [[package]]
 name = "wall_shuff"
-version = "1.9.4"
+version = "1.10.0"
 dependencies = [
  "chrono",
  "dirs",
  "ksni",
+ "libc",
  "notify-rust",
  "rand",
  "serde",
