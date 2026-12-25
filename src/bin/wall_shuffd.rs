@@ -110,9 +110,9 @@ impl ksni::Tray for WallShuffTray {
 
         let hist_toggle_item = StandardItem {
             label: if paused {
-                "* hist Paused".into()
+                "Resume History".into()
             } else {
-                "Pause hist".into()
+                "Pause History".into()
             },
             activate: Box::new(move |_: &mut Self| {
                 if let Ok(mut state) = paused_store.lock() {
