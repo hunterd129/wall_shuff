@@ -46,6 +46,36 @@ fn notify_err(summary: &str, err: &dyn std::fmt::Display) {
         .show();
 }
 
+fn hist_path() -> Option<std::path::PathBuf> {
+    std::env::var_os("XDG_STATE_HOME")
+        .filter(|v| !v.is_empty())
+        .map(std::path::PathBuf::from)
+        .or_else(dirs::state_dir)
+        .map(|dir| dir.join("wall_shuff").join("history.toml"))
+}
+
+fn hist_toml_state() -> bool {
+    let Some(hist_path) = hist_path() else {
+        return false;
+    };
+    let Ok(contents) = std::fs::read_to_string(hist_path) else {
+        return false;
+    };
+    let Ok(doc) = contents.parse::<toml::Table>() else {
+        return false;
+    };
+
+    doc.get("paused")
+        .and_then(|v| v.as_bool())
+        .or_else(|| {
+            doc.get("history")
+                .and_then(|v| v.as_table())
+                .and_then(|t| t.get("paused"))
+                .and_then(|v| v.as_bool())
+        })
+        .unwrap_or(false)
+}
+
 fn trigger_time_get_next(interval: &RotationInterval) -> chrono::DateTime<chrono::Local> {
     use chrono::{Duration as ChronoDuration, Local, LocalResult, Timelike};
 
@@ -105,7 +135,10 @@ impl ksni::Tray for WallShuffTray {
         let current = self.selected_interval.lock().unwrap().clone();
         let selected_interval = Arc::clone(&self.selected_interval);
 
-        let paused = *self.hist_paused.lock().unwrap();
+        let paused = hist_toml_state();
+        if let Ok(mut guard) = self.hist_paused.lock() {
+            *guard = paused;
+        }
         let paused_store = Arc::clone(&self.hist_paused);
 
         let hist_toggle_item = StandardItem {
@@ -115,20 +148,18 @@ impl ksni::Tray for WallShuffTray {
                 "Pause History".into()
             },
             activate: Box::new(move |_: &mut Self| {
-                if let Ok(mut state) = paused_store.lock() {
-                    if *state {
-                        if let Err(e) = wall_shuff::hist_resume() {
-                            notify_err("Wall Shuff: hist Error", &e);
-                            return;
-                        }
-                        *state = false;
-                    } else {
-                        if let Err(e) = wall_shuff::hist_pause() {
-                            notify_err("Wall Shuff: hist Error", &e);
-                            return;
-                        }
-                        *state = true;
+                if paused {
+                    if let Err(e) = wall_shuff::hist_resume() {
+                        notify_err("Wall Shuff: hist Error", &e);
+                        return;
                     }
+                } else if let Err(e) = wall_shuff::hist_pause() {
+                    notify_err("Wall Shuff: hist Error", &e);
+                    return;
+                }
+
+                if let Ok(mut state) = paused_store.lock() {
+                    *state = hist_toml_state();
                 }
             }),
             ..Default::default()
@@ -241,7 +272,7 @@ impl ksni::Tray for WallShuffTray {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let current_interval = Arc::new(Mutex::new(RotationInterval::Daily));
-    let hist_paused = Arc::new(Mutex::new(false));
+    let hist_paused = Arc::new(Mutex::new(hist_toml_state()));
 
     let tray = WallShuffTray {
         selected_interval: Arc::clone(&current_interval),
